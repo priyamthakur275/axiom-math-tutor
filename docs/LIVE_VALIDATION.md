@@ -50,3 +50,20 @@ All `8/8` referenced web sources (`A01`–`A08`) were fetched cleanly into a pri
 
 - **Owner-captured camera-photographed notebook benchmark (`OWNER-CAMERA`, `Solve 3(x + 2) = 15`): BLOCKED.** None of the web-sourced photographs (`A01`–`A08`) contain that benchmark problem, and no owner-shot photograph has been supplied locally yet.
 - **Anthropic (`claude-sonnet-5-5`) live calls: NOT AUTHORIZED / BLOCKED.** The owner opted out of separate paid Anthropic API credits; Anthropic contract behavior is covered only by mocked `httpx.MockTransport` tests.
+
+## 5. Independent re-check of the real-photo logs (3 Dec 2026, about 16:10 UTC)
+I read the raw logs (`live_real_photos_gemini.log/.json`, `live_cli_a06_p2_postfixed.log`, `real_photo_browser_prefixed.json`, `real_photo_browser_postfixed.json`; all contain 0 API-key matches) and re-ran diagnosis on the logged transcriptions with the current engine.
+- **Confirmed:** 12/12 live Gemini requests succeeded, and all `notes` were empty. A06_p3 ran end to end in the browser with no mocking (`sign_slip` on the dropped minus, then repaired to `DONE`, `verified: true`). In the earlier A03 browser run, the crossed-out notice appeared and untick/retick worked.
+- **`ENGINE_ERROR` in the corpus log was a QA-script bug, not an app bug:** the script read a `status` field the `Diagnosis` object does not have (it is `final_status`). Re-run on the logged transcriptions:
+
+| Photo | Engine result (current code) | Check by hand |
+|---|---|---|
+| A01_eq1, A02_b, A02_c, A03_c, A05_full | `correct` | ✅ every step and answer is right |
+| A06_p2 | `wrong`, line 4 `arithmetic_slip` (high) | ✅ `16x = 15` gives `15/16`, not the written answer |
+| A06_p3 | `wrong`, line 3 `sign_slip` (high) | ✅ `11x = -28` gives `-2 6/11`, not `2 6/11` |
+| A04_p6 | `wrong`, line 1 `transposition_sign` (medium) | ⚠️ Gemini read the first line as `-10x-15-9x+21=5`, but `5(2x-3)` gives `10x`, and the student's next line `x+6=5` fits `10x`. This points to a **misread minus sign**, so correct work would be flagged unless the student fixes the line on the review screen |
+| A04_p34 | `wrong`, line 4 | Not a fair test: the photo holds two different problems, and AXIOM handles one question per upload |
+
+- **Not confirmed:** A06_p2's last line was read as `x=1/16` in one run and `x=1 1/15` in another, so which one matches the photo is unknown. The CLI itself logged "fidelity NOT confirmed". In the post-fix A03 browser run, Gemini marked no line as crossed out, so the notice did not appear there.
+- **Takeaway:** on real handwriting, the review-and-edit screen matters. A single misread sign (A04_p6) changes the diagnosis.
+
