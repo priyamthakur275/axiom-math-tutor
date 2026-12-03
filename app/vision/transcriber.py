@@ -16,6 +16,7 @@ import json
 import logging
 import math
 import re
+import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -255,6 +256,38 @@ def _extract_text_parts(parts: Any, *, require_text_type: bool = False) -> str:
     return text
 
 
+_RETRYABLE_STATUSES = frozenset({502, 503, 504})
+_RETRY_BACKOFFS = (0.4, 0.8)  # max 2 retries for transient gateway/overload errors; never retries 429 or auth
+
+
+def _post_with_retry(
+    provider: str,
+    client: httpx.Client,
+    url: str,
+    *,
+    headers: dict[str, str],
+    json_body: dict[str, Any],
+    timeout: float,
+) -> httpx.Response:
+    """POST to the vision provider with bounded backoff on transient 502/503/504 responses."""
+    for attempt in range(len(_RETRY_BACKOFFS) + 1):
+        r = client.post(url, headers=headers, json=json_body, timeout=timeout)
+        if r.status_code not in _RETRYABLE_STATUSES or attempt == len(_RETRY_BACKOFFS):
+            return r
+        delay = _RETRY_BACKOFFS[attempt]
+        content_type, size_bytes = _response_metadata(r)
+        log.warning(
+            "%s vision API transient HTTP error (status=%s, content_type=%s, size=%d); retrying in %.2fs",
+            provider,
+            r.status_code,
+            content_type,
+            size_bytes,
+            delay,
+        )
+        time.sleep(delay)
+    raise AssertionError("unreachable")
+
+
 def _gemini(images: list[PreparedImage], s: Settings, client: httpx.Client) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_model}:generateContent"
     parts: list[dict[str, Any]] = [{"inline_data": {"mime_type": im.media_type, "data": im.b64}} for im in images]
@@ -264,7 +297,7 @@ def _gemini(images: list[PreparedImage], s: Settings, client: httpx.Client) -> s
             "generationConfig": {"responseMimeType": "application/json"}}
     # The key goes in a header, never in the URL, so it cannot leak through logged URLs.
     headers = {"x-goog-api-key": s.gemini_key, "content-type": "application/json"}
-    r = client.post(url, headers=headers, json=body, timeout=s.request_timeout)
+    r = _post_with_retry("Gemini", client, url, headers=headers, json_body=body, timeout=s.request_timeout)
     if r.status_code != 200:
         raise _provider_error("Gemini", r)
     data = _decode_provider_json("Gemini", r)
@@ -284,7 +317,14 @@ def _anthropic(images: list[PreparedImage], s: Settings, client: httpx.Client) -
     body = {"model": s.anthropic_model, "max_tokens": 1500,
             "messages": [{"role": "user", "content": content}]}
     headers = {"x-api-key": s.anthropic_key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
-    r = client.post("https://api.anthropic.com/v1/messages", headers=headers, json=body, timeout=s.request_timeout)
+    r = _post_with_retry(
+        "Anthropic",
+        client,
+        "https://api.anthropic.com/v1/messages",
+        headers=headers,
+        json_body=body,
+        timeout=s.request_timeout,
+    )
     if r.status_code != 200:
         raise _provider_error("Anthropic", r)
     data = _decode_provider_json("Anthropic", r)
