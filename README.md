@@ -147,6 +147,12 @@ On the home page, under **Try a demonstration**:
 
 These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so they are reproducible and need no API key. Everything after transcription (diagnosis, hints, checking each reply) runs live through the engine. A **demo script** button sends the next scripted student reply, and you can type anything else instead. Full recording plan: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
+### Live handwriting reading (real phone photo, real Gemini call, no mocking)
+
+![AXIOM reading the owner's handwritten working live and circling line 1](docs/media/live-handwriting.gif)
+
+Full clip: [docs/media/live-handwriting.mp4](docs/media/live-handwriting.mp4). The owner's own phone photo of `Solve: 3(x + 2) = 15` with a deliberate bracket mistake; recorded 4 Dec 2026 against `gemini-3.5-flash-lite`.
+
 ## Screenshots
 
 | Home | Scenario A: Riya, verified | Mobile, Hindi |
