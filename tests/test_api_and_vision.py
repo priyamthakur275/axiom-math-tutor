@@ -40,7 +40,7 @@ def test_health_and_demos():
 
 def test_index_served():
     r = client.get("/")
-    assert r.status_code == 200 and "Margin" in r.text
+    assert r.status_code == 200 and "AXIOM" in r.text
 
 
 def test_full_session_over_http():
@@ -481,7 +481,7 @@ def test_decode_provider_json_logs_only_safe_metadata(caplog, provider):
 
     real_client = httpx.Client
     img = prepare_image(png(), "p.png", 8)
-    caplog.set_level(logging.WARNING, logger="margin.vision")
+    caplog.set_level(logging.WARNING, logger="axiom.vision")
 
     # 1) HTTP 200 HTML response containing sensitive user/provider body content
     html_body = "<html><body>SECRET_UPSTREAM_BODY_999 user=alice</body></html>"
@@ -530,7 +530,7 @@ def test_provider_error_logs_only_safe_metadata(caplog, provider, status):
     import logging
 
     img = prepare_image(png(), "p.png", 8)
-    caplog.set_level(logging.WARNING, logger="margin.vision")
+    caplog.set_level(logging.WARNING, logger="axiom.vision")
     caplog.clear()
     sensitive_body = json.dumps({
         "error": {"message": "SENSITIVE_NON200_BODY_MARKER_777 student_work=3x+2=15"}
@@ -566,7 +566,7 @@ def test_provider_error_sanitizes_unusual_content_type_header(caplog):
     import logging
 
     img = prepare_image(png(), "p.png", 8)
-    caplog.set_level(logging.WARNING, logger="margin.vision")
+    caplog.set_level(logging.WARNING, logger="axiom.vision")
     caplog.clear()
     body = "RAW_BODY_LEAK_888"
 

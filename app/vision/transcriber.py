@@ -25,7 +25,7 @@ import httpx
 from ..config import Settings
 from .images import PreparedImage
 
-log = logging.getLogger("margin.vision")
+log = logging.getLogger("axiom.vision")
 
 PROMPT = """You are transcribing a Class 10 student's maths notebook for a tutor.
 You will see a photo (or two photos) containing a maths question and the student's handwritten attempt.

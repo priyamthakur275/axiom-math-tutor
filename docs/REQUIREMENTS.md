@@ -23,7 +23,7 @@ Status: **PASS / VERIFIED** = executed and observed across `490` automated tests
 | 15 | README with setup and a short note on approach | PDF | `README.md` (`490` tests, live vision check instructions, scope & limitations) | **PASS / VERIFIED** |
 | 16 | Demo video ≤ 5 min linked in README | PDF | Narrated & captioned `axiom-demo.mp4` (`2:24`, `1280×800`, H.264/AAC/`mov_text`) hosted on `v1.0.0` release and linked in `README.md` | **PASS / VERIFIED** |
 | 17 | Individual work; open-source credited | PDF | `README.md` "Attribution" | **PASS / VERIFIED**; final ownership attestation is **OWNER** |
-| — | Be able to explain every decision (Stage 2) | PDF | `docs/STAGE2_WALKTHROUGH.md` | **OWNER**: review before interview |
+| — | Be able to explain every decision (Stage 2) | PDF | `docs/ARCHITECTURE.md` (design decisions and trade-offs) | **OWNER**: explained in person |
 | — | Last commit before 4 Dec 12:00 IST | PDF | Push/submit before deadline via placement office | **OWNER** |
 
 Not official requirements (engineering decisions): Hindi UI & tutoring, Teacher view, understanding checks with traps, security hardening (whitelisted SymPy AST, CSP, EXIF/GPS stripping, strict JSON booleans, metadata-only error logs, `_sanitise_notes` leak guard), bounded `502/503/504` retry, threadpool transcription, per-client rate limits, WCAG/Axe accessibility polish.

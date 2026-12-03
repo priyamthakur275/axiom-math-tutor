@@ -1,6 +1,5 @@
 # AXIOM Architecture
 
-*(Product identity: **AXIOM — Understand the Why.**, previously known internally as Margin.)*
 
 ## Request flow
 

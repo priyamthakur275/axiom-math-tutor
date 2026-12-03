@@ -36,9 +36,9 @@ from .vision.images import UploadError, prepare_image
 from .vision.transcriber import VisionError, VisionNotConfigured, transcribe
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-log = logging.getLogger("margin")
+log = logging.getLogger("axiom")
 
-app = FastAPI(title="Margin — AI maths tutor", version="1.1.0", docs_url=None, redoc_url=None)
+app = FastAPI(title="AXIOM — AI maths tutor", version="1.1.0", docs_url=None, redoc_url=None)
 
 # ---------------------------------------------------------------------------
 # security headers + simple per-client rate limits (single-instance prototype)

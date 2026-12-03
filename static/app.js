@@ -1,4 +1,4 @@
-/* AXIOM frontend (formerly Margin) — plain JavaScript, no build step. */
+/* AXIOM frontend — plain JavaScript, no build step. */
 (function () {
   "use strict";
 

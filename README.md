@@ -1,11 +1,11 @@
 # AXIOM — Understand the Why.
 
-**AXIOM** *(formerly known internally as Margin)* is an AI maths tutor for Class 10. A student uploads a photo of a question and their handwritten attempt. AXIOM reads the working, checks **every step** exactly, circles the **first line where the reasoning broke**, and then helps the student repair that line themselves. It does not print the solution.
+**AXIOM** is an AI maths tutor for Class 10. A student uploads a photo of a question and their handwritten attempt. AXIOM reads the working, checks **every step** exactly, circles the **first line where the reasoning broke**, and then helps the student repair that line themselves. It does not print the solution.
 
 > **Demo video:** [Watch / download narrated walkthrough (`axiom-demo.mp4`, 2:24)](https://github.com/priyamthakur275/axiom-math-tutor/releases/download/v1.0.0/axiom-demo.mp4)
 > **Live demo:** https://axiom-math-tutor.onrender.com (free hosting: the first visit after a quiet spell can take about a minute to wake up. The three demos and typed working run fully; photo reading is off on the public link so no API key is exposed. Run locally with a key to try photos.)
 > **GitHub repository:** https://github.com/priyamthakur275/axiom-math-tutor (runs locally in 2 minutes)
-> **Documentation:** [Architecture](docs/ARCHITECTURE.md) · [Requirements & QA](docs/REQUIREMENTS.md) · [Live Gemini validation](docs/LIVE_VALIDATION.md) · [Stage 2 walkthrough](docs/STAGE2_WALKTHROUGH.md)
+> **Documentation:** [Architecture](docs/ARCHITECTURE.md) · [Requirements & QA](docs/REQUIREMENTS.md) · [Live Gemini validation](docs/LIVE_VALIDATION.md)
 
 ![Scenario B: the tutor circles the broken line and adapts](docs/screenshots/scenario-b-arjun.png)
 
