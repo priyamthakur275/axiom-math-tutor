@@ -36,8 +36,8 @@ Never add steps the student did not write. Never complete an unfinished line.
 
 Write maths in plain ASCII:
 - powers with ^ (x^2), multiplication with * or juxtaposition (3x, 3(x+2)), division with / and brackets,
-  fractions as (a)/(b), square root as sqrt(...), plus-minus as ±.
-- one line of working per entry, in the order written; skip words like "Solution", "Ans", "therefore".
+  fractions as (a)/(b), mixed numbers with a space as a + (b)/(c) or a b/c (NEVER a(b)/(c)), square root as sqrt(...), plus-minus as ±.
+- one line of working per entry, in the order written; skip problem numbers/letters ("1)", "c)") and words/punctuation like "Sol.", "Sol:-", "Solution", "Ans", "therefore" (never turn "Sol:-" into a minus sign).
 - if a character is unreadable, write ? in its place and lower the confidence. A smudged, faint or unclear line is NOT crossed out — use ? and lower confidence instead of marking crossed_out.
 - set crossed_out to true ONLY when there is a clear strike-through line drawn across the working; still include its text.
 

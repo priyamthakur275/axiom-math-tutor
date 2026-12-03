@@ -60,10 +60,25 @@ _UNICODE = {
 }
 
 _LEADING_NOISE = re.compile(
-    r"^\s*(?:=>|⇒|→|∴|\btherefore\b|\bhence\b|\bso\b|step\s*\d+\s*[:.)]"
-    r"|\((?:i{1,3}|iv|[a-d])\)(?=\s)|\d+[.)](?=\s))\s*",
+    r"^\s*(?:=>|⇒|→|∴|\b(?:therefore|hence|so)\b"
+    r"|step\s*\d+\s*[:.)]"
+    r"|\b(?:sol(?:ution)?|ans(?:wer)?)\s*(?::-|[:.])\s*"
+    r"|\((?:i{1,3}|iv|[a-z])\)(?=\s)|[a-z][.)](?=\s)|\d+[.)](?=\s))\s*",
     re.IGNORECASE,
 )
+
+_MIXED_FRACTION = re.compile(
+    r"(?<![A-Za-z0-9_.)/])(\d+)\s+(?:\((\d+)\)|(\d+))\s*/\s*(?:\((\d+)\)|(\d+))(?![A-Za-z0-9_(.^/])"
+)
+
+
+def _expand_mixed_fraction(match: re.Match[str]) -> str:
+    whole = match.group(1)
+    num = match.group(2) or match.group(3)
+    den = match.group(4) or match.group(5)
+    if int(den) == 0:
+        return match.group(0)
+    return f"({whole} + {num}/{den})"
 
 
 class ParseError(ValueError):
@@ -109,6 +124,10 @@ def normalise(text: str) -> str:
     out = out.rstrip(" .;")
     out = out.replace("**", "^")
     out = re.sub(r"\s+", " ", out)
+    # Mixed numbers written with whitespace ("2 6/11" or "2 (6)/(11)") mean
+    # "2 + 6/11", never implicit multiplication 2 * 6/11. Run before "-("
+    # rewriting so "-2 6/11" becomes "-1*(2 + 6/11)" = -28/11.
+    out = _MIXED_FRACTION.sub(_expand_mixed_fraction, out)
     # "-(" -> "-1*(" so that a minus in front of a bracket stays a product
     # instead of being distributed by the parser (we need to *see* it).
     out = re.sub(r"-\s*\(", "-1*(", out)

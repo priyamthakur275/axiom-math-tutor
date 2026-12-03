@@ -111,14 +111,14 @@ Without a key, the header shows *"Photo reading off"*. Uploading then explains t
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                         # 459 tests
+pytest                         # 476 tests
 ruff check app tests scripts
 mypy app
 ```
 
 ### Live Vision API checks
 
-`pytest` never calls a real API (provider tests use a mocked HTTP transport). Separately, **real Google Gemini (`gemini-3.5-flash-lite`) requests have succeeded across all four synthetic fixtures below in a single pass** (with bounded `502`/`503`/`504` retry recovering transparently from transient upstream `503`s) and in **post-fix unmocked live browser E2E runs** verifying both clean `#ai-notes` (zero answer/correction leaks) and the AI-crossed-out confirmation safeguard; details are in [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md). **Reading a genuine camera-photographed handwritten page is still BLOCKED** until one is run, and live Anthropic testing is **NOT AUTHORIZED / BLOCKED** (separate Anthropic API credits not purchased). With a key configured via `.env` or environment variable, validate across a real camera-photographed notebook page or the 4 synthetic pages in `samples/` with one command:
+`pytest` never calls a real API (provider tests use a mocked HTTP transport). Separately, **real Google Gemini (`gemini-3.5-flash-lite`) requests have succeeded across all four synthetic fixtures below AND across all eight genuine web-sourced handwriting sources (`A01`–`A08` private QA corpus: 12 live requests, `0` failures)** as well as **post-fix unmocked live Chrome browser E2E flows** on genuine handwritten notebook photographs (`A06` real sign-drop & mixed-fraction error + `A03` real crossed-out scribble safeguard) and synthetic fixtures; details are in [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md). **Testing an owner-supplied camera-photographed notebook page (`Solve 3(x + 2) = 15`) remains separate / BLOCKED** until an owner photo is supplied, and live Anthropic testing is **NOT AUTHORIZED / BLOCKED** (separate Anthropic API credits not purchased). With a key configured via `.env` or environment variable, validate across a handwritten photo or the 4 synthetic pages in `samples/` with one command:
 
 ```bash
 # Google Gemini (default: gemini-3.5-flash-lite)
@@ -157,7 +157,8 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 
 ## Changelog
 
-- **Latest on `main` (after v1.0.0):** Added bounded exponential-backoff retry (`0.4s`, `0.8s`, max 2 retries) for transient upstream `502`/`503`/`504` gateway errors (never retrying `429`/`401`/`403`/`404`/`500` or wasting quota); re-verified all 4 synthetic fixtures + unmocked post-fix live Gemini browser flows end-to-end (**459 tests**).
+- **Latest on `main` (after `ef8f6a5`):** Validated live Google Gemini (`gemini-3.5-flash-lite`) against 8 genuine web-sourced handwriting sources (`A01`–`A08` private QA corpus; **web photos kept out of public repo/ZIPs**). Fixed real-world mixed-fraction parsing (`2 6/11`, `-2 6/11`, `1 1/15` parsed as `2 + 6/11` rather than `2 * 6/11`), stripped unparenthesized exercise/solution prefixes (`c)`, `Sol.`, `Sol:-`), and refined the mixed-fraction / label transcription prompt — verified by post-fix live Chrome E2E on genuine handwritten algebra (`476 tests`).
+- **Previously merged (`5772941` / `ef8f6a5`):** Added bounded exponential-backoff retry (`0.4s`, `0.8s`, max 2 retries) for transient upstream `502`/`503`/`504` gateway errors (never retrying `429`/`401`/`403`/`404`/`500` or wasting quota); re-verified all 4 synthetic fixtures + unmocked live Gemini browser flows (459 tests).
 - **Previously on `main` (after v1.0.0):** Live-Gemini review safeguards: sanitised transcription `notes` and updated prompt to block mistake/answer leaks (`_sanitise_notes`), and highlighted AI-marked `crossed_out` lines with an untick confirmation notice in the Review UI (plus updated prompt for smudged vs crossed-out handwriting). 451 tests.
 - **Previously merged after v1.0.0:** QA hardening v2.1 (strict provider-response validation, metadata-only error logging, equation repairs accepted during probes, non-blocking transcription); **LV-1** fix: a term moved across `=` without changing sign and combined in the same step is no longer misreported as an arithmetic slip with the hint "your method is right"; **LV-2** fix: `scripts/live_vision_check.py` no longer crashes without a terminal after a successful live call; Teacher-view step table is keyboard-focusable (axe). 438 tests. Live photo transcription was unverified at that point (see below).
 - **v1.0.0:** first submission.
@@ -165,7 +166,7 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 ## Known limitations
 
 - Supports **one-variable** equations (linear, quadratic, simple rational) and expressions (expansion, identities, fractions, exponents). Pairs of linear equations, inequalities, trigonometry, geometry and word problems are not diagnosed. The app says so instead of guessing.
-- Handwriting accuracy depends on the vision model. Live Gemini calls have succeeded on four *synthetic* handwriting images only; **a genuine camera-photographed handwritten page has not been processed yet**, and Anthropic is checked against mocked responses only. Gemini marked a smudged line as crossed out (confidence 0.8); the review screen flags such lines so the student must confirm them. The confirm-and-edit screen is the safeguard either way.
+- Handwriting accuracy depends on the vision model. Live Gemini calls have succeeded on all 4 synthetic fixtures and on genuine web-sourced community/school handwriting photos (`A01`–`A08` private QA corpus, including real mixed-fraction mistakes and scribbled cross-outs in Chrome E2E); **no owner-captured phone photograph has been run yet**, and Anthropic is checked against mocked responses only. Across both synthetic and web photos, underline marks or large diagonal loops can occasionally invert `crossed_out`; the review screen highlights AI-crossed lines so the student must confirm them. The confirm-and-edit screen is the safeguard either way.
 - Equivalent solution sets prove each line is *true*, not that the *method* was sound (jumping straight to `x = 8` is accepted). The understanding check is what tests the method.
 - The misconception library is finite. Unmatched invalid steps are reported as *unclassified* with a generic (but still non-revealing) ladder.
 - When a student moves a term across `=` without changing its sign **and** combines it in the same line (`4x - 8 = 12` → `4x = 4`), the moved term is no longer visible, so AXIOM reports the sign misconception with *medium* confidence and keeps "arithmetic slip" as the recorded alternative.

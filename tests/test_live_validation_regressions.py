@@ -89,3 +89,65 @@ def test_live_check_script_runs_non_interactively(monkeypatch, capsys):
     assert live.main([str(sample)]) == 0
     out = capsys.readouterr().out
     assert "NOT confirmed" in out and "distribution_first_term_only" in out
+
+
+# Real web-photo corpus regressions (A03, A06)
+
+def test_real_photo_a06_p3_mixed_fraction_error_and_valid_repair():
+    bad = diagnose(
+        "12x + 6 = x - 22",
+        "solve",
+        [
+            LineInput("12x + 6 = x - 22"),
+            LineInput("12x - x = -22 - 6"),
+            LineInput("11x = -28"),
+            LineInput("x = 2 (6)/(11)"),
+        ],
+    )
+    assert bad.final_status == "wrong"
+    assert bad.first_error is not None and bad.first_error.line == 4
+
+    good = diagnose(
+        "12x + 6 = x - 22",
+        "solve",
+        [
+            LineInput("12x + 6 = x - 22"),
+            LineInput("12x - x = -22 - 6"),
+            LineInput("11x = -28"),
+            LineInput("x = -2 6/11"),
+        ],
+    )
+    assert good.final_status == "correct"
+
+
+def test_real_photo_a06_p2_inverted_mixed_fraction_error():
+    d = diagnose(
+        "3(7x + 5) = 5(x + 6)",
+        "solve",
+        [
+            LineInput("2) 3(7x+5)=5(x+6)"),
+            LineInput("21x+15=5x+30"),
+            LineInput("21x-5x=30-15"),
+            LineInput("16x=15"),
+            LineInput("x = 1 1/15"),
+        ],
+    )
+    assert d.final_status == "wrong"
+    assert d.first_error is not None and d.first_error.line == 5
+
+
+def test_real_photo_a03_c_prefix_and_crossed_out_step():
+    d = diagnose(
+        "6x + 5 - x = 6x - 4",
+        "solve",
+        [
+            LineInput("c) 6x + 5 - x = 6x - 4"),
+            LineInput("5x + 5 = 6x - 4"),
+            LineInput("5x - 6x = -4 - 5"),
+            LineInput("-x = -9"),
+            LineInput("...", crossed_out=True),
+            LineInput("x = 9"),
+        ],
+    )
+    assert d.final_status == "correct"
+    assert d.steps[5].status == "skipped"
