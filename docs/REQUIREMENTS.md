@@ -22,7 +22,7 @@ Status: **PASS / VERIFIED** = executed and observed across `459` automated tests
 | 14 | No API keys committed | PDF | `.env` in `.gitignore`; metadata-only vision error logs; secret scan clean | **PASS / VERIFIED** |
 | 15 | README with setup and a short note on approach | PDF | `README.md` (`459` tests, live vision check instructions, scope & limitations) | **PASS / VERIFIED** |
 | 16 | Demo video ≤ 5 min linked in README | PDF | Narrated & captioned `axiom-demo.mp4` (`2:24`, `1280×800`, H.264/AAC/`mov_text`) hosted on `v1.0.0` release and linked in `README.md` | **PASS / VERIFIED** |
-| 17 | Individual work; open-source credited | PDF | `README.md` "Attribution and AI use" | **PASS / VERIFIED**; final ownership attestation is **OWNER** |
+| 17 | Individual work; open-source credited | PDF | `README.md` "Attribution" | **PASS / VERIFIED**; final ownership attestation is **OWNER** |
 | — | Be able to explain every decision (Stage 2) | PDF | `docs/STAGE2_WALKTHROUGH.md` | **OWNER**: review before interview |
 | — | Last commit before 4 Dec 12:00 IST | PDF | Push/submit before deadline via placement office | **OWNER** |
 

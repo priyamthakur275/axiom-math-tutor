@@ -185,7 +185,7 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 
 `render.yaml` is included (Render free tier: `pip install -r requirements.txt`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, set `GEMINI_API_KEY` as a secret). The app has not been deployed yet.
 
-## Attribution and AI use
+## Attribution
 
 - **Open source:** [SymPy](https://www.sympy.org) (BSD) for symbolic maths; [FastAPI](https://fastapi.tiangolo.com) (MIT), [Uvicorn](https://www.uvicorn.org) (BSD), [Pydantic](https://docs.pydantic.dev) (MIT), [httpx](https://www.python-httpx.org) (BSD), [Pillow](https://python-pillow.org) (MIT-CMU); [KaTeX](https://katex.org) (MIT, vendored in `static/vendor/katex`); fonts Fraunces, Inter, Caveat and Noto Sans Devanagari (SIL OFL, via Fontsource); pytest, ruff, mypy for development.
 - **AI models at runtime:** Google Gemini or Anthropic Claude, for transcription only.
