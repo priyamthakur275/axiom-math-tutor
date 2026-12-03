@@ -46,7 +46,7 @@ All `8/8` referenced web sources (`A01`–`A08`) were fetched cleanly into a pri
   2. **Notebook item/solution prefix stripping (`parsing.py`):** Extended `_LEADING_NOISE` for unparenthesized letter labels (`c) 6x + 5 - x = 6x - 4` from `A03_c`) and notebook headers (`Sol.`, `Sol:-`, `Ans.` from `A02_b`/`A04_p6`) while preserving real negative signs (`Sol. -2x = 4`).
   3. **Real crossed-out scribble & Review safeguard (`A03_c`, `A08`):** On `A03_c`, pre-fix live Chrome E2E observed Gemini flag the scribbled-out line (`crossed_out: true`), triggering AXIOM's `.ai-crossed` warning banner and untick/retick safeguard; on `A08` (out-of-scope 2-variable system, transcription-only, PII cropped), large diagonal cross-out loops were returned with `crossed_out: false`, reinforcing why interactive Review confirmation remains essential.
 
-## 5. Remaining untested / blocked items
+## 5. Validation status summary (owner-camera & Anthropic)
 
 - **Owner-captured camera-photographed notebook benchmark (`OWNER-CAMERA`, `Solve 3(x + 2) = 15`): now PASSED** (see §7).
 - **Anthropic (`claude-sonnet-5-5`) live calls: NOT AUTHORIZED / BLOCKED.** The owner opted out of separate paid Anthropic API credits; Anthropic contract behavior is covered only by mocked `httpx.MockTransport` tests.
