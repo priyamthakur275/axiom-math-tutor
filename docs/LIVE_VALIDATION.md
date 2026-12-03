@@ -48,7 +48,7 @@ All `8/8` referenced web sources (`A01`–`A08`) were fetched cleanly into a pri
 
 ## 5. Remaining untested / blocked items
 
-- **Owner-captured camera-photographed notebook benchmark (`OWNER-CAMERA`, `Solve 3(x + 2) = 15`): BLOCKED.** None of the web-sourced photographs (`A01`–`A08`) contain that benchmark problem, and no owner-shot photograph has been supplied locally yet.
+- **Owner-captured camera-photographed notebook benchmark (`OWNER-CAMERA`, `Solve 3(x + 2) = 15`): now PASSED** (see §6).
 - **Anthropic (`claude-sonnet-5-5`) live calls: NOT AUTHORIZED / BLOCKED.** The owner opted out of separate paid Anthropic API credits; Anthropic contract behavior is covered only by mocked `httpx.MockTransport` tests.
 
 ## 5. Independent re-check of the real-photo logs (3 Dec 2026, about 16:10 UTC)
@@ -66,4 +66,10 @@ I read the raw logs (`live_real_photos_gemini.log/.json`, `live_cli_a06_p2_postf
 
 - **Not confirmed:** A06_p2's last line was read as `x=1/16` in one run and `x=1 1/15` in another, so which one matches the photo is unknown. The CLI itself logged "fidelity NOT confirmed". In the post-fix A03 browser run, Gemini marked no line as crossed out, so the notice did not appear there.
 - **Takeaway:** on real handwriting, the review-and-edit screen matters. A single misread sign (A04_p6) changes the diagnosis.
+
+## 6. Owner phone-camera photo (`OWNER-CAMERA`, 3 Dec 2026, 16:16 UTC)
+The owner wrote `Solve: 3(x + 2) = 15` by hand with a deliberate mistake, photographed it on a phone, and it was run live with no mocking (`live_owner_camera_cli.log`, `live_owner_camera_browser.json`; 0 API-key matches). The photo is private and not committed.
+- **Gemini read:** question `3(x+2) = 15`; lines `3x + 2 = 15` · `3x = 15 - 2` · `3x = 13` · `x = 13 / 3` (confidence 0.95, 0.95, 0.95, 0.85), `notes: ""`. I compared this with the photo by hand: all four lines match what is written, including the mistake, and the "Q)" and "Ans" margin labels were correctly left out. The script's own fidelity prompt could not run without a terminal, so it logs "not confirmed"; the hand check covers that.
+- **Diagnosis:** `wrong`, first error **line 1** `distribution_first_term_only` (high); later lines follow from it. The first hint asks which terms the 3 multiplies, without giving the answer.
+- **Browser, unmocked:** upload `200` in 2.1 s; 0 edits on the review screen; line 1 circled; hint level 2, then "I'm still confused" → level 3; repair `3x + 6 = 15` → `x = 3`; check `Expand: 4(y + 2)` answered `4y + 8` → `DONE`, `verified: true`. The Teacher view stayed locked until then. No page or console errors.
 
