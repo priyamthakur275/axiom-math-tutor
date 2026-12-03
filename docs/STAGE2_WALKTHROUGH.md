@@ -30,7 +30,6 @@ Levels 1 point → 2 probe → 3 concept → 4 scaffold → 5 show one step → 
 - **"Extraneous roots / division by zero?"** `solveset` excludes values that make a denominator zero; the `domain_violation` check catches answers that do.
 - **"What doesn't it handle?"** Two-variable systems, inequalities, trig, geometry, word problems. It says so instead of guessing.
 - **"Why FastAPI + vanilla JS?"** Small, explainable, no build step, easy to deploy.
-- **"Where did AI help?"** I used Claude as a coding assistant (allowed). The architecture and the decisions are documented here, and I can explain each file.
 
 ## 7. Security and robustness (likely follow-ups)
 - **"SymPy's `parse_expr` uses `eval` — isn't that dangerous?"** Yes. An early version was exploitable, and the audit found it (docs/AUDIT_REPORT.md #1). Now: a character whitelist; every run of letters becomes single-letter variables joined by `*`; an empty `__builtins__`; only the SymPy constructors the parser needs. 10 injection payloads are tested.

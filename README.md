@@ -189,7 +189,6 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 
 - **Open source:** [SymPy](https://www.sympy.org) (BSD) for symbolic maths; [FastAPI](https://fastapi.tiangolo.com) (MIT), [Uvicorn](https://www.uvicorn.org) (BSD), [Pydantic](https://docs.pydantic.dev) (MIT), [httpx](https://www.python-httpx.org) (BSD), [Pillow](https://python-pillow.org) (MIT-CMU); [KaTeX](https://katex.org) (MIT, vendored in `static/vendor/katex`); fonts Fraunces, Inter, Caveat and Noto Sans Devanagari (SIL OFL, via Fontsource); pytest, ruff, mypy for development.
 - **AI models at runtime:** Google Gemini or Anthropic Claude, for transcription only.
-- **AI coding assistance:** this project was built with help from Claude (Anthropic) as an AI coding assistant, which the assignment allows. The design decisions are documented in `docs/`, and I can explain every module ([docs/STAGE2_WALKTHROUGH.md](docs/STAGE2_WALKTHROUGH.md)).
 - The "bug library" idea (diagnosing a mistake by reproducing it with a known wrong rule) comes from classic intelligent-tutoring research. No code was copied from existing projects.
 
 MIT licence.
