@@ -4,7 +4,7 @@
 
 ## Request flow
 
-1. `POST /api/transcribe` (multipart, 1–2 images): `vision/images.py` validates the format, size and dimensions, fixes EXIF rotation and downsizes to 1600 px. `vision/transcriber.py` sends the images to Gemini or Claude with a *transcribe-only* prompt, then validates the returned JSON defensively (clamps confidences, forces low confidence on `?`, drops junk). Errors: 400 bad upload, 422 unreadable, 502 provider failure, 503 not configured.
+1. `POST /api/transcribe` (multipart, 1–2 images): `vision/images.py` validates the format, size and dimensions, fixes EXIF rotation and downsizes to 1600 px. `vision/transcriber.py` runs off the asyncio event loop via Starlette's `run_in_threadpool`, sends the images to Gemini or Claude with a *transcribe-only* prompt, strictly validates JSON booleans (`readable`, `crossed_out`) and content structures (clamping confidences, forcing low confidence on `?`, failing closed on malformed booleans), and logs only safe metadata (`provider`, `status`, sanitized MIME type, byte size) on failures. Errors: 400 bad upload, 422 unreadable, 502 provider failure, 503 not configured.
 2. The student reviews and edits the lines in the browser. Confirmed lines count as confidence 1.0.
 3. `POST /api/sessions`: `math_engine.diagnosis.diagnose()` builds a `Diagnosis`, and `tutor.session.Session.start()` writes the first tutor turns.
 4. `POST /api/sessions/{id}/events`: `Session.handle()` processes `probe_answer | line | check_answer | hint | simpler | confused | explain | retry`.
@@ -20,7 +20,7 @@
 
 ### Classification order (`classify_step`)
 1. Known wrong rules (most specific, conceptual)
-2. Sign flip of a single term (*transposition* if the term crossed `=`)
+2. Sign flip of a single term (*transposition* if the term crossed `=`, including `_transposition_combined` when the moved constant is combined into the other side)
 3. Equation-level: answer that makes a denominator zero, wrong cross-multiplication, division by a common variable factor, opposite operations on the two sides, operation on one side only
 4. Arithmetic slip: replace one number in the student's line with an unknown *k*, solve for *k*, and check that the line becomes valid
 5. Root changes: missing ±, lost solution, gained solution
