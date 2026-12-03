@@ -84,3 +84,18 @@ def test_mixed_fraction_does_not_mangle_variable_fraction():
 
     line = parse_line("2 (x)/(11)")
     assert sp.simplify(evaluate(line.expr) - 2 * x / 11) == 0
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("(x) + 3 = 7", "(x) + 3 = 7"),
+        ("(y) = 2", "(y) = 2"),
+        ("(z) - 1 = 0", "(z) - 1 = 0"),
+        ("x) 2x = 4", "x) 2x = 4"),
+        ("(c) 2x = 4", "2x = 4"),
+        ("b) 2x = 4", "2x = 4"),
+    ],
+)
+def test_bracketed_variables_are_not_stripped_as_item_labels(raw, expected):
+    assert normalise(raw) == expected

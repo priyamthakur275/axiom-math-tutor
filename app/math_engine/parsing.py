@@ -59,11 +59,13 @@ _UNICODE = {
     " ": " ",
 }
 
+# Item labels are single letters a-w only: x, y and z are variables, so
+# "(x) + 3 = 7" must keep its "(x)".
 _LEADING_NOISE = re.compile(
     r"^\s*(?:=>|⇒|→|∴|\b(?:therefore|hence|so)\b"
     r"|step\s*\d+\s*[:.)]"
     r"|\b(?:sol(?:ution)?|ans(?:wer)?)\s*(?::-|[:.])\s*"
-    r"|\((?:i{1,3}|iv|[a-z])\)(?=\s)|[a-z][.)](?=\s)|\d+[.)](?=\s))\s*",
+    r"|\((?:i{1,3}|iv|[a-w])\)(?=\s)|[a-w][.)](?=\s)|\d+[.)](?=\s))\s*",
     re.IGNORECASE,
 )
 
