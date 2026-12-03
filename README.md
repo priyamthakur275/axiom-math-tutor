@@ -151,7 +151,7 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 
 ![AXIOM reading the owner's handwritten working live and circling line 1](docs/media/live-handwriting.gif)
 
-Full clip: [docs/media/live-handwriting.mp4](docs/media/live-handwriting.mp4). The owner's own phone photo of `Solve: 3(x + 2) = 15` with a deliberate bracket mistake; recorded 4 Dec 2026 against `gemini-3.5-flash-lite`.
+Full clip: [docs/media/live-handwriting.mp4](docs/media/live-handwriting.mp4). The owner's own phone photo of `Solve: 3(x + 2) = 15` with a deliberate bracket mistake; recorded 4 Dec 2026 against `gemini-3.5-flash-lite`, with no edits on the review screen. **Honest note:** this was the third of three recording attempts. In the first two, Gemini read the slanted slash in the last line, `x = 13/3`, as `x = 13 ( 3`. Lines 1–3 and the line 1 diagnosis were unaffected, and the review screen is where a student would fix such a misread. Across all five live reads of this photo, the last line was read correctly 3 times.
 
 ## Screenshots
 
