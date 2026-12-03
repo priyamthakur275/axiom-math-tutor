@@ -4,7 +4,7 @@
 **Source logs (local scratch, gitignored, verified 0 API-key hits):** `live_gemini_probe.log`, `live_gemini_all4.log`, `live_gemini_post_fix.log`, `live_gemini_final_all4.log`, `live_browser_e2e.json`, `live_final_browser.json`, `uvicorn_live_final.log`.
 **Times** are UTC (IST = UTC + 5:30). **Provider / model:** `gemini` / `gemini-3.5-flash-lite` via `scripts/live_vision_check.py` and the live FastAPI + Chrome browser app.
 
-> **Important boundary:** All four images tested live are **synthetic** Pillow-rendered handwriting fixtures in `samples/*.png`. **No genuine camera-photographed handwritten notebook page has been processed yet.** See Section 4.
+> **Important boundary:** Section 1–2 below cover the 4 **synthetic** Pillow-rendered handwriting fixtures in `samples/*.png`. Section 4 covers **real web-sourced handwriting photographs (`A01`–`A08`, `WEB-PHOTO`)** tested privately (`scratch/qa-private/`) with **live Gemini** and **unmocked Chrome E2E**. Web-sourced community photographs are **never republished** in GitHub/ZIPs and are **strictly distinguished from owner-camera photographs (`OWNER-CAMERA`)**, which remain **BLOCKED** pending an owner photo. See Section 5.
 
 ## 1. Post-fix single-pass CLI runs (`15:01 UTC`, with bounded `502/503/504` retry)
 
@@ -37,7 +37,16 @@ Executed headless Google Chrome against `uvicorn` with live `GEMINI_API_KEY` (`l
 2. **Smudged line marked `crossed_out: true` (safeguarded in `d49439b`, verified live):** Review UI highlights AI-marked crossed-out lines with an explicit untick prompt so smudged working is never silently suppressed without student confirmation.
 3. **Transient upstream Gemini `503` responses (resolved in this release):** Added bounded backoff (`0.4s`, `0.8s`, max `2` retries) strictly for `502`/`503`/`504` (`_post_with_retry`), never retrying `429`/`401`/`403`/`404`/`500` so quota is protected.
 
-## 4. Remaining untested / blocked items
+## 4. Live Gemini validation on web-sourced real handwriting photographs (`WEB-PHOTO`, `15:21–15:30 UTC`)
 
-- **Genuine camera-photographed handwritten notebook benchmark (`Solve 3(x + 2) = 15`): BLOCKED.** No real phone-camera photograph is available in the workspace; four synthetic fixtures cannot establish real-world handwriting OCR accuracy.
+All `8/8` referenced web sources (`A01`–`A08`) were fetched cleanly into a private gitignored directory (`12` controlled sequential live `gemini-3.5-flash-lite` requests: `9` in-scope linear algebra problems/crops, `3` out-of-scope / incomplete transcription-only checks; `12/12` HTTP `200`, `notes: ""` on all `12`). Third-party photographs are kept strictly private and never committed.
+
+- **Key qualitative findings & fixes driven directly by real photos (`real-photo-validation` branch):**
+  1. **Mixed-fraction parsing bug fixed (`parsing.py`, `transcriber.py`):** Handwritten answers `x = 2 6/11` (`A06_p3`, genuine dropped-minus-sign error on `11x = -28`) and `x = 1 1/15` (`A06_p2`, inverted `15/16`) were initially transcribed as `x = 2 (6)/(11)` / `x = 1/16`, and whitespace mixed numbers like `-2 6/11` parsed via implicit multiplication as `-2 * 6/11 = -12/11` instead of `-(2 + 6/11) = -28/11`. Fixed `_MIXED_FRACTION` normalisation and clarified mixed-number/label rules in `PROMPT`. Post-fix live CLI (`scripts/live_vision_check.py`) on `A06_crop_p2` read `x=1 1/15` verbatim; post-fix unmocked live Chrome E2E on `A06_crop_p3` read `x=2 6/11`, accurately diagnosed `sign_slip` on Line 4, escalated `"I'm confused"` to Level 3, accepted the student's mixed-number repair `x = -2 6/11`, completed `CHECK` → `DONE` (`verified = true`), and unlocked Teacher view (`-28/11`, `0` page/console errors).
+  2. **Notebook item/solution prefix stripping (`parsing.py`):** Extended `_LEADING_NOISE` for unparenthesized letter labels (`c) 6x + 5 - x = 6x - 4` from `A03_c`) and notebook headers (`Sol.`, `Sol:-`, `Ans.` from `A02_b`/`A04_p6`) while preserving real negative signs (`Sol. -2x = 4`).
+  3. **Real crossed-out scribble & Review safeguard (`A03_c`, `A08`):** On `A03_c`, pre-fix live Chrome E2E observed Gemini flag the scribbled-out line (`crossed_out: true`), triggering AXIOM's `.ai-crossed` warning banner and untick/retick safeguard; on `A08` (out-of-scope 2-variable system, transcription-only, PII cropped), large diagonal cross-out loops were returned with `crossed_out: false`, reinforcing why interactive Review confirmation remains essential.
+
+## 5. Remaining untested / blocked items
+
+- **Owner-captured camera-photographed notebook benchmark (`OWNER-CAMERA`, `Solve 3(x + 2) = 15`): BLOCKED.** None of the web-sourced photographs (`A01`–`A08`) contain that benchmark problem, and no owner-shot photograph has been supplied locally yet.
 - **Anthropic (`claude-sonnet-5-5`) live calls: NOT AUTHORIZED / BLOCKED.** The owner opted out of separate paid Anthropic API credits; Anthropic contract behavior is covered only by mocked `httpx.MockTransport` tests.

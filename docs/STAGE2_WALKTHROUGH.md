@@ -23,7 +23,7 @@ Levels 1 point → 2 probe → 3 concept → 4 scaffold → 5 show one step → 
 
 ## 6. Likely questions
 - **"What if the OCR is wrong?"** The student confirms or edits every line first; low-confidence lines are highlighted; a `?` forces low confidence; a low-confidence broken line makes the tutor say it might have misread.
-- **"Why not let GPT/Gemini diagnose?"** LLMs make arithmetic and logic errors, and a tutor that accepts a wrong correction teaches the wrong thing. Deterministic checking can be tested; the suite has 459 tests.
+- **"Why not let GPT/Gemini diagnose?"** LLMs make arithmetic and logic errors, and a tutor that accepts a wrong correction teaches the wrong thing. Deterministic checking can be tested; the suite has 476 tests.
 - **"What about move-and-combine errors like `4x - 8 = 12 → 4x = 4`?"** `_transposition_combined` rebuilds moving a constant across `=` with the wrong sign and combining it into the target side, labelling it `transposition_sign` (medium confidence, `arithmetic_slip` preserved as alternative) rather than falsely praising the student's method as an arithmetic slip.
 - **"What if a student submits the full repaired equation directly while a scalar probe is open?"** `_is_line_attempt_during_probe` routes genuine equation/expression rewrites to `_on_line` without penalizing `probes_wrong`, while wrong scalar guesses (like `x = 5`) still count against the probe and understanding still requires completing the `CHECK` step.
 - **"Does the hint ever give the answer?"** No. Level 5 shows one corrected step only, and a test asserts the final answer never appears in hints.

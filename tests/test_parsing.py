@@ -48,3 +48,39 @@ def test_parse_answer_words():
     assert parse_answer("plus 7") == 7
     assert parse_answer("minus 7") == -7
     assert parse_answer("x = 5") == 5
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("c) 6x + 5 - x = 6x - 4", "6x + 5 - x = 6x - 4"),
+    ("Sol. (5y + 49y)/(7) = (4y - 30)/(5)", "(5y + 49y)/(7) = (4y - 30)/(5)"),
+    ("Sol:- 10x - 15 = 5", "10x - 15 = 5"),
+    ("Sol. -2x = 4", "-2x = 4"),
+    ("Sol: -2x = 4", "-2x = 4"),
+    ("Ans. x = 5", "x = 5"),
+])
+def test_normalise_strips_notebook_item_and_solution_prefixes(raw, expected):
+    assert normalise(raw) == expected
+
+
+@pytest.mark.parametrize("text,expected_rhs", [
+    ("x = 2 (6)/(11)", sp.Rational(28, 11)),
+    ("x = -2 6/11", sp.Rational(-28, 11)),
+    ("x = -2 (6)/(11)", sp.Rational(-28, 11)),
+    ("x = 1 1/15", sp.Rational(16, 15)),
+    ("x = 3 - 1 1/2", sp.Rational(3, 2)),
+    ("x = 2*(6/11)", sp.Rational(12, 11)),
+    ("x = 2(6)/(11)", sp.Rational(12, 11)),
+])
+def test_mixed_fraction_parsing_vs_multiplication(text, expected_rhs):
+    from app.math_engine.parsing import evaluate
+
+    line = parse_line(text)
+    assert line.kind == "equation"
+    assert sp.simplify(evaluate(line.rhs) - expected_rhs) == 0
+
+
+def test_mixed_fraction_does_not_mangle_variable_fraction():
+    from app.math_engine.parsing import evaluate
+
+    line = parse_line("2 (x)/(11)")
+    assert sp.simplify(evaluate(line.expr) - 2 * x / 11) == 0
