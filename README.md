@@ -111,7 +111,7 @@ Without a key, the header shows *"Photo reading off"*. Uploading then explains t
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                         # 346 tests
+pytest                         # 438 tests
 ruff check app tests scripts
 mypy app
 ```
@@ -134,7 +134,7 @@ Included sample fixtures in `samples/`:
 - `synthetic-crossed-out-correction.png` — crossed-out line followed by revised working
 - `synthetic-unreadable-line.png` — smudged/unclear line for low-confidence & `?` handling
 
-The tests cover parsing, 18 error types across linear equations, quadratics, rational equations, identities, fractions and exponents; valid alternative routes; carried-forward vs independent second errors; incomplete work; unreadable and low-confidence lines; the full Scenario A and B flows; repeated-error escalation; bounded handoff; a guarantee that hints don't reveal the final answer; wrong corrections never being accepted; an answer-key check for every understanding-check generator (each expected answer is re-verified by the engine); upload validation; missing credentials (503); vision API failure (502); both vision providers' request/response contracts via a mocked HTTP transport; and an adversarial and security suite (code-injection payloads, power towers, decompression bombs, oversized uploads, EXIF rotation, rate limits, session expiry, answer-key redaction). See [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) for what was found and fixed.
+The tests cover parsing, 17 named error types (plus "unclassified") across linear equations, quadratics, rational equations, identities, fractions and exponents; valid alternative routes; carried-forward vs independent second errors; incomplete work; unreadable and low-confidence lines; the full Scenario A and B flows; repeated-error escalation; bounded handoff; a guarantee that hints don't reveal the final answer; wrong corrections never being accepted; an answer-key check for every understanding-check generator (each expected answer is re-verified by the engine); upload validation; missing credentials (503); vision API failure (502); both vision providers' request/response contracts via a mocked HTTP transport; and an adversarial and security suite (code-injection payloads, power towers, decompression bombs, oversized uploads, EXIF rotation, rate limits, session expiry, answer-key redaction). See [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) for what was found and fixed.
 
 ## Demo
 
@@ -155,12 +155,19 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 |---|---|
 | ![](docs/screenshots/review-unreadable-line.png) | ![](docs/screenshots/handoff.png) |
 
+## Changelog
+
+- **Unreleased (merged after v1.0.0):** QA hardening v2.1 (strict provider-response validation, metadata-only error logging, equation repairs accepted during probes, non-blocking transcription); **LV-1** fix: a term moved across `=` without changing sign and combined in the same step is no longer misreported as an arithmetic slip with the hint "your method is right"; **LV-2** fix: `scripts/live_vision_check.py` no longer crashes without a terminal after a successful live call; Teacher-view step table is keyboard-focusable (axe). 438 tests. Live photo transcription is still unverified (see below).
+- **v1.0.0:** first submission.
+
 ## Known limitations
 
 - Supports **one-variable** equations (linear, quadratic, simple rational) and expressions (expansion, identities, fractions, exponents). Pairs of linear equations, inequalities, trigonometry, geometry and word problems are not diagnosed. The app says so instead of guessing.
 - Handwriting accuracy depends on the vision model. The provider integrations are checked against the documented request formats with mocked responses; **a live call to a real handwritten photo still needs to be run with your key** (`scripts/live_vision_check.py`). The confirm-and-edit screen is the safeguard either way.
 - Equivalent solution sets prove each line is *true*, not that the *method* was sound (jumping straight to `x = 8` is accepted). The understanding check is what tests the method.
 - The misconception library is finite. Unmatched invalid steps are reported as *unclassified* with a generic (but still non-revealing) ladder.
+- When a student moves a term across `=` without changing its sign **and** combines it in the same line (`4x - 8 = 12` → `4x = 4`), the moved term is no longer visible, so AXIOM reports the sign misconception with *medium* confidence and keeps "arithmetic slip" as the recorded alternative.
+- Dividing only the first term of a side (`2x + 4 = 10` → `x + 4 = 5`) is not yet its own misconception; it is reported as an arithmetic slip.
 - Free-text explanations are not graded (no LLM judges reasoning). The tutor asks the student to show it in maths.
 - Sessions live in memory (single-instance prototype). A restart clears them.
 - Hindi strings were written for this prototype and have not been reviewed by a native-speaking teacher.

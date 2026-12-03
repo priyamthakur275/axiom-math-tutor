@@ -37,7 +37,11 @@ def main(paths: list[str]) -> int:
     if not result.question_math or not result.lines:
         print("FAILED: no question or no lines were read")
         return 1
-    answer = input("\nDoes this match the photo exactly (mistakes included)? [y/N] ").strip().lower()
+    try:
+        answer = input("\nDoes this match the photo exactly (mistakes included)? [y/N] ").strip().lower()
+    except EOFError:  # no terminal (CI / piped output): keep going, but never claim confirmation
+        answer = ""
+        print("(no interactive terminal — fidelity left unconfirmed)")
     print("transcription fidelity:", "CONFIRMED by you" if answer == "y" else "NOT confirmed — note the differences")
     session = create_session(result.question_math, result.task, result.lines, "en", "ai")
     print("\n--- diagnosis ---")

@@ -496,11 +496,55 @@ def _arithmetic_slip(prev: ParsedLine, curr: ParsedLine, mode: str, var: sp.Symb
     return best
 
 
+def _transposition_combined(prev: ParsedLine, curr: ParsedLine, var: sp.Symbol) -> ErrorFinding | None:
+    """A term moved across '=' WITHOUT changing sign and was combined in the same step.
+
+    Example: 4x - 8 = 12  ->  4x = 4   (the student computed 12 - 8).
+    _sign_flip cannot see this because the moved term is no longer written out, and
+    without this check the step was mislabelled as an arithmetic slip ("your method is
+    right"). We rebuild the exact wrong move and require it to reproduce the student's
+    line. Confidence is "medium": the moved term is not visible, so a calculation slip
+    that happens to give the same number cannot be ruled out.
+    """
+    if prev.kind != "equation" or curr.kind != "equation":
+        return None
+    pl, pr = evaluate(prev.lhs), evaluate(prev.rhs)  # type: ignore[arg-type]
+    terms = {"lhs": [evaluate(t) for t in add_terms(prev.lhs)],  # type: ignore[arg-type]
+             "rhs": [evaluate(t) for t in add_terms(prev.rhs)]}  # type: ignore[arg-type]
+    for from_side, to_side in (("lhs", "rhs"), ("rhs", "lhs")):
+        if len(terms[from_side]) < 2:
+            continue  # moving the only term would leave 0 on that side
+        stay_total, dest_total = (pl, pr) if from_side == "lhs" else (pr, pl)
+        for t in terms[from_side]:
+            if t == 0:
+                continue
+            stay, kept_sign = stay_total - t, dest_total + t  # the wrong move
+            wrong = _equation(stay, kept_sign) if from_side == "lhs" else _equation(kept_sign, stay)
+            if not _equiv(wrong, curr, "solve", var):
+                continue
+            correct = dest_total - t
+            dest_terms = render_terms([*terms[to_side], r"\square"])
+            if from_side == "lhs":
+                fixed_tex, blank_tex = f"{sp.latex(stay)} = {sp.latex(correct)}", f"{sp.latex(stay)} = {dest_terms}"
+            else:
+                fixed_tex, blank_tex = f"{sp.latex(correct)} = {sp.latex(stay)}", f"{dest_terms} = {sp.latex(stay)}"
+            return ErrorFinding(-1, "transposition_sign", "careless", "medium", {
+                "term": sp.latex(t), "correct_term": sp.latex(-t), "side": to_side, "from_side": from_side,
+                "magnitude": sp.latex(abs(t)) if t.is_number else sp.latex(t), "combined": "1",
+                "fixed_tex": fixed_tex, "blank_tex": blank_tex, "blank_expected": str(-t),
+            }, alternatives=["arithmetic_slip"])
+    return None
+
+
 def classify_step(prev: ParsedLine, curr: ParsedLine, mode: str, var: sp.Symbol | None) -> ErrorFinding:
     """Explain *why* prev -> curr is invalid. Always returns a finding."""
     findings: list[ErrorFinding] = _misconception_rules(prev, curr, mode, var)
     if not findings:
         f = _sign_flip(prev, curr, mode, var)
+        if f:
+            findings.append(f)
+    if not findings and mode == "solve" and var is not None:
+        f = _transposition_combined(prev, curr, var)
         if f:
             findings.append(f)
     if not findings and mode == "solve" and var is not None and prev.kind == "equation":
@@ -523,7 +567,7 @@ def classify_step(prev: ParsedLine, curr: ParsedLine, mode: str, var: sp.Symbol 
     if not findings:
         return ErrorFinding(-1, "invalid_step", "unclear", "medium", {})
     best = findings[0]
-    best.alternatives = [f.type for f in findings[1:]]
+    best.alternatives = best.alternatives + [f.type for f in findings[1:] if f.type not in best.alternatives]
     if best.alternatives:
         best.confidence = "medium"
     return best

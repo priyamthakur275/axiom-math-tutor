@@ -127,3 +127,117 @@ def test_all_demo_scenarios_load():
     for sc in SCENARIOS:
         s = demo(sc["id"])
         assert s.diagnosis.first_error is not None
+
+
+# -- QA hardening regressions: Issue 2 (student probe interaction) -------------
+
+
+def _distribution_session(lang="en"):
+    return create_session(
+        "3(x + 2) = 15",
+        "solve",
+        [
+            {"text": "3(x + 2) = 15"},
+            {"text": "3x + 2 = 15"},
+            {"text": "3x = 13"},
+            {"text": "x = 13/3"},
+        ],
+        lang,
+        "typed",
+    )
+
+
+def test_full_repaired_equation_accepted_when_math_probe_open():
+    s = _distribution_session()
+    s.handle({"type": "hint"})  # Level 2 scalar math probe: "So what is (3) × (2)?" (expected "6")
+    assert s.phase == "TUTORING" and s.pending is not None and s.pending.kind == "math"
+
+    # Frontend submits under active form kind "probe_answer", while student enters repaired equation.
+    s.handle({"type": "probe_answer", "text": "3x + 6 = 15"})
+    assert s.stats.probes_wrong == 0
+    assert s.pending is None
+    assert s.fixed == {2: "3x + 6 = 15"}
+    assert s.phase == "FINISHING"
+    assert s.verified is None  # must NOT prematurely award understanding
+    assert s.public()["teacher"]["answers_hidden"] is True
+    assert "x = 3" not in tutor_texts(s)
+
+    # Student must still solve to x = 3 and pass the understanding check.
+    s.handle({"type": "line", "text": "3x = 9"})
+    s.handle({"type": "line", "text": "x = 3"})
+    assert s.phase == "CHECK" and s.verified is None
+    assert s.public()["teacher"]["answers_hidden"] is True
+
+    # Fail check wrong answer does not mark verified
+    s.handle({"type": "check_answer", "text": "5y + 9"})
+    assert s.verified is None
+
+    # Solve dynamic understanding check correctly to earn verified=True
+    import re
+
+    import sympy as sp
+    m = re.findall(r"\$([^$]+)\$", s.check.prompt)[-1]
+    expr = sp.expand(sp.sympify(re.sub(r"(\d)([A-Za-z(])", r"\1*\2", m), locals={"y": sp.Symbol("y", real=True)}))
+    s.handle({"type": "check_answer", "text": str(expr).replace("*", "")})
+    assert s.phase == "DONE" and s.verified is True
+    assert s.public()["teacher"]["answers_hidden"] is False
+
+
+def test_simplify_repaired_expression_accepted_during_math_probe():
+    s = create_session("(x + 3)^2 - 2x", "simplify", [{"text": "x^2 + 9 - 2x"}], "en", "typed")
+    s.handle({"type": "hint"})  # Level 2 numerical test_point math probe
+    assert s.pending is not None and s.pending.kind == "math"
+    s.handle({"type": "probe_answer", "text": "x^2 + 6x + 9 - 2x"})
+    assert s.stats.probes_wrong == 0
+    assert s.fixed == {1: "x^2 + 6x + 9 - 2x"}
+    assert s.verified is None
+
+
+def test_correct_scalar_probe_input_still_works():
+    s = _distribution_session()
+    s.handle({"type": "hint"})
+    assert s.pending is not None and s.pending.kind == "math"
+    s.handle({"type": "probe_answer", "text": "6"})
+    assert s.stats.probes_right == 1 and s.stats.probes_wrong == 0
+    assert s.pending is None and not s.fixed
+
+
+def test_incorrect_scalar_probe_input_including_wrong_x_assignment_scores_wrong():
+    s = _distribution_session()
+    s.handle({"type": "hint"})
+    s.handle({"type": "probe_answer", "text": "5"})
+    assert s.stats.probes_wrong == 1 and s.level == 3
+
+    s2 = _distribution_session()
+    s2.handle({"type": "hint"})
+    s2.handle({"type": "probe_answer", "text": "x = 5"})
+    assert s2.stats.probes_wrong == 1 and not s2.fixed
+
+
+def test_malformed_equations_during_math_probe_report_line_error_safely():
+    for bad in ("3x + = 15", "x == 3", "3x + ? = 15"):
+        s = _distribution_session()
+        s.handle({"type": "hint"})
+        s.handle({"type": "probe_answer", "text": bad})
+        assert s.stats.probes_wrong == 0
+        assert s.stats.wrong_rewrites == 0
+        assert s.level == 2
+        assert "couldn't read that line" in s.turns[-1]["text"]
+
+
+def test_repeated_wrong_equation_and_handoff_progression_during_probe():
+    s = _distribution_session()
+    s.handle({"type": "hint"})  # Level 2 open probe
+    s.handle({"type": "probe_answer", "text": "3x + 2 = 15"})  # repeats the exact distribution error
+    assert s.stats.probes_wrong == 0
+    assert s.stats.wrong_rewrites == 1 and s.stats.same_error_repeats == 1
+    assert s.level == 3 and s.verified is None
+
+    # Exhaust remaining levels cleanly -> bounded HANDOFF, never reveals x = 3
+    s.handle({"type": "probe_answer", "option": 0})   # Level 3 choice wrong -> Level 4 scaffold (math probe)
+    s.handle({"type": "probe_answer", "text": "0"})   # Level 4 scaffold wrong -> Level 5 show_step (line pending)
+    s.handle({"type": "line", "text": "3x + 2 = 15"})  # Level 5 still wrong -> HANDOFF
+    assert s.phase == "HANDOFF" and s.verified is False
+    assert "x = 3" not in tutor_texts(s)
+    s.handle({"type": "retry"})
+    assert s.phase == "TUTORING"

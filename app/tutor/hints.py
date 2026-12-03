@@ -94,12 +94,18 @@ def _transposition(ev: dict, c: dict) -> list[Hint]:
     k, p = line_name(c["k"], L), line_name(c["p"], L)
     frm, to = side_name(ev["from_side"], L), side_name(ev["side"], L)
     t = ev["term"]
+    if ev.get("combined"):
+        # The moved term was merged into a number, so it is no longer visible in the line.
+        where_en = (f"In {p} the term ${t}$ was on the {frm}. In **{k}** it has gone — it looks like it was "
+                    f"moved to the {to} and combined there.")
+        where_hi = f"{p} में ${t}$ {frm} पर था। **{k}** में वह नहीं दिखता — लगता है वह {to} पर जाकर जोड़ दिया गया।"
+    else:
+        where_en = f"Look at **{k}**. The term ${t}$ was on the {frm} in {p}, and now it is on the {to}."
+        where_hi = f"**{k}** देखिए। ${t}$ {p} में {frm} पर था, अब {to} पर है।"
     return [
         Hint(1, "point", tr(L,
-             f"Look at **{k}**. The term ${t}$ was on the {frm} in {p}, and now it is on the {to}. "
-             "When a term crosses the $=$ sign, what happens to it?",
-             f"**{k}** देखिए। ${t}$ {p} में {frm} पर था, अब {to} पर है। "
-             "जब कोई पद $=$ के पार जाता है, तो उसके साथ क्या होता है?"),
+             f"{where_en} When a term crosses the $=$ sign, what happens to it?",
+             f"{where_hi} जब कोई पद $=$ के पार जाता है, तो उसके साथ क्या होता है?"),
              _choice([tr(L, "It stays exactly the same", "वह बिल्कुल वैसा ही रहता है"),
                       tr(L, "Its sign changes (+ ↔ −)", "उसका चिह्न बदल जाता है (+ ↔ −)"),
                       tr(L, "It disappears", "वह गायब हो जाता है")], 1)),

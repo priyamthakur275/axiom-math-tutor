@@ -374,6 +374,31 @@ class Session:
         self._say(self._t("I didn't understand that action.", "मैं यह क्रिया नहीं समझ पाया।"), "info")
 
     # ------------------------------------------------------------ handlers
+    def _is_line_attempt_during_probe(self, text: str) -> bool:
+        """True when a student typing to a math probe clearly submitted a step rewrite instead of a scalar."""
+        if self.pending is None or self.pending.kind == "choice" or not text:
+            return False
+        cleaned = normalise(text)
+        if self.mode == "solve" and "=" in cleaned:
+            try:
+                parsed = parse_line(text)
+            except ParseError:
+                # Malformed equation (e.g. "3x + = 15" or "x == 3"): route to _on_line for line-parse feedback.
+                return True
+            if parsed.kind == "roots":
+                return True
+            if parsed.kind == "equation":
+                # A bare single-variable assignment like "x = 5" could be a wrong scalar probe answer,
+                # so only treat it as a line rewrite when it is genuinely a valid next step (e.g. "x = 3").
+                if isinstance(parsed.lhs, sp.Symbol) and parsed.rhs is not None and not parsed.rhs.free_symbols:
+                    ok, _, problem = check_replacement(self.ref_text, text, self.mode, self.var)
+                    return not problem and ok and not _same_line(self.ref_text, text)
+                return True
+        if self.mode == "simplify":
+            ok, _, problem = check_replacement(self.ref_text, text, self.mode, self.var)
+            return not problem and ok and not _same_line(self.ref_text, text)
+        return False
+
     def _on_probe(self, text: str, option: Any) -> None:
         if self.pending is None:
             # no open question: treat it as a line rewrite
@@ -385,6 +410,9 @@ class Session:
             ok = option == probe.correct_option if option is not None else None
         else:
             ok = _math_matches(text, probe.expected)
+            if ok is not True and self._is_line_attempt_during_probe(text):
+                self._on_line(text)
+                return
         if ok is None:
             self._say(self._t(
                 "I couldn't read that as a number or expression. Try something like `7`, `-7` or `x - 5`.",

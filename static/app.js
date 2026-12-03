@@ -652,7 +652,7 @@
     if (!state.teacherOpen || !s) return;
     const tv = s.teacher, names = t("stepNames");
     let h = tv.answers_hidden ? `<div class="teacher-lock">${esc(t("teacherLocked"))}</div>` : "";
-    h += `<h2>${esc(t("tSteps"))}</h2><div class="table-scroll"><table><thead><tr><th>${esc(t("tLine"))}</th><th>${esc(t("tText"))}</th><th>${esc(t("tStatus"))}</th><th>${esc(t("tRule"))}</th><th>${esc(t("tSol"))}</th></tr></thead><tbody>`;
+    h += `<h2>${esc(t("tSteps"))}</h2><div class="table-scroll" tabindex="0" role="region" aria-label="${esc(t("tSteps"))}"><table><thead><tr><th>${esc(t("tLine"))}</th><th>${esc(t("tText"))}</th><th>${esc(t("tStatus"))}</th><th>${esc(t("tRule"))}</th><th>${esc(t("tSol"))}</th></tr></thead><tbody>`;
     tv.steps.forEach((st) => {
       h += `<tr><td>${st.index}</td><td><code>${esc(st.text)}</code></td><td><span class="st-pill st-${esc(st.status)}">${esc(names[st.status] || st.status)}</span></td><td>${esc(st.rule || st.note || "")}</td><td>${st.solutions ? "$" + esc(st.solutions) + "$" : ""}</td></tr>`;
     });
