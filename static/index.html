@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AXIOM — Understand the Why.</title>
+  <meta name="description" content="AXIOM — Understand the Why. An AI maths tutor for Class 10 that reads your handwritten working, circles the first step that went wrong, and helps you fix it yourself.">
+  <!-- AXIOM — Understand the Why. (Previously known internally as Margin.) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23FBF8F1'/%3E%3Cpath d='M10 23L16 8l6 15M12 18h8' fill='none' stroke='%231B253D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='10' fill='none' stroke='%23B82820' stroke-width='1.8' transform='rotate(-8 16 16)'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 40 28" aria-hidden="true"><path d="M13 22L20 6l7 16M15.2 17h9.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="20" cy="14" rx="17" ry="11" fill="none" stroke="var(--red)" stroke-width="2" transform="rotate(-7 20 14)"/></svg>
+      <span class="brand-lockup">
+        <span class="brand-name">AXIOM</span>
+        <span class="brand-tag" data-i18n="tagline">Understand the Why.</span>
+      </span>
+    </a>
+    <div class="topbar-right">
+      <span id="vision-chip" class="chip" title="Status of the photo-reading model">…</span>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="hi" aria-pressed="false">हिं</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HOME -------------------------------------------------------------->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="eyebrow">Class 10 maths · Understand the Why.</p>
+          <h1 data-i18n="headline">Find the line where your thinking slipped.</h1>
+          <p class="lede" data-i18n="lede">Upload a photo of the question and your working. AXIOM checks every step, circles the first one that went wrong, and helps you fix it yourself — without handing you the answer.</p>
+          <ol class="how">
+            <li><span class="how-n">1</span><span data-i18n="how1"><b>Reads</b> your handwriting (vision AI) — and lets you correct it.</span></li>
+            <li><span class="how-n">2</span><span data-i18n="how2"><b>Checks</b> each step exactly with a computer algebra system — no guessing.</span></li>
+            <li><span class="how-n">3</span><span data-i18n="how3"><b>Teaches</b> with the smallest useful hint, and changes approach if you're stuck.</span></li>
+          </ol>
+        </div>
+
+        <form id="upload-form" class="card upload" novalidate>
+          <h2 class="card-title" data-i18n="uploadTitle">Your notebook page</h2>
+          <div class="drop-shell">
+            <label class="drop" id="drop" for="file-input" tabindex="0">
+              <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+              <div class="drop-empty">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3M12 4v11m0-11-4 4m4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <strong data-i18n="dropMain">Drop a photo here, or tap to choose</strong>
+                <span data-i18n="dropSub">One photo with the question and your working — or two photos (question first). JPG, PNG or WEBP, up to 8 MB.</span>
+              </div>
+            </label>
+            <div class="drop-previews" id="previews" hidden></div>
+          </div>
+          <ul class="tips">
+            <li data-i18n="tip1">Good light, page flat, whole working in frame.</li>
+            <li data-i18n="tip2">Write one step per line.</li>
+          </ul>
+          <p class="reading-status" id="reading-status" role="status" hidden><span class="spinner small" aria-hidden="true"></span><span data-i18n="readingSlow">Reading handwriting usually takes 5–20 seconds…</span></p>
+          <p class="form-error" id="upload-error" role="alert" hidden></p>
+          <p class="privacy" id="privacy-note"></p>
+          <div class="row">
+            <button class="btn primary" id="read-btn" type="submit" disabled data-i18n="readBtn">Read my work</button>
+            <button class="btn ghost" id="type-btn" type="button" data-i18n="typeBtn">Type it instead</button>
+          </div>
+        </form>
+      </div>
+
+      <section class="demos" aria-labelledby="demos-title">
+        <div class="demos-head">
+          <h2 id="demos-title" data-i18n="demosTitle">Try a demonstration</h2>
+          <p data-i18n="demosSub">Seeded, pre-transcribed sample attempts, so they work without an API key. The diagnosis and tutoring run live through the real engine.</p>
+        </div>
+        <div class="demo-grid" id="demo-grid">
+          <div class="demo-skel" aria-hidden="true"></div>
+          <div class="demo-skel" aria-hidden="true"></div>
+          <div class="demo-skel" aria-hidden="true"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- REVIEW ------------------------------------------------------------->
+    <section id="view-review" class="view" hidden>
+      <div class="review">
+        <aside class="review-photos" id="review-photos" aria-label="Your photos"></aside>
+        <div class="card review-card">
+          <h1 class="card-title" data-i18n="reviewTitle">Check what I read</h1>
+          <p class="muted" data-i18n="reviewSub">I copy your work exactly — mistakes included. Fix anything I misread before I check it. Highlighted lines were hard to read.</p>
+          <p class="note" id="ai-notes" hidden></p>
+          <div class="field">
+            <label for="q-input" data-i18n="qLabel">Question (equation or expression)</label>
+            <div class="q-row">
+              <select id="task-select" aria-label="Task">
+                <option value="solve" data-i18n="taskSolve">Solve</option>
+                <option value="simplify" data-i18n="taskSimplify">Simplify / expand</option>
+                <option value="evaluate" data-i18n="taskEvaluate">Evaluate</option>
+              </select>
+              <input id="q-input" class="math-input" autocomplete="off" spellcheck="false" placeholder="e.g. 5x - 7 = 3x + 9">
+            </div>
+            <div class="preview-tex" id="q-preview" aria-hidden="true"></div>
+          </div>
+          <div class="field">
+            <span class="label" data-i18n="linesLabel">Your working, one line each</span>
+            <ol class="edit-lines" id="edit-lines"></ol>
+            <button class="btn ghost small" id="add-line" type="button" data-i18n="addLine">+ Add a line</button>
+          </div>
+          <p class="syntax-help" data-i18n="syntaxHelp">Type maths like: <code>3(x+2)</code> · <code>x^2</code> · <code>(2x)/3</code> · <code>sqrt(5)</code> · <code>x = 2 or x = 3</code></p>
+          <p class="form-error" id="review-error" role="alert" hidden></p>
+          <div class="row">
+            <button class="btn primary" id="diagnose-btn" type="button" data-i18n="diagnoseBtn">Looks right — find my mistake</button>
+            <button class="btn ghost" id="back-home" type="button" data-i18n="back">Back</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TUTOR -------------------------------------------------------------->
+    <section id="view-tutor" class="view" hidden>
+      <h1 class="sr-only" data-i18n="tutorHeading">Tutor workspace</h1>
+      <div class="tutor-layout">
+        <div class="notebook-col">
+          <div class="notebook" id="notebook" aria-label="Your working"></div>
+          <div class="notebook-actions">
+            <button class="btn ghost small" id="edit-work" type="button" data-i18n="editWork">Edit my work</button>
+            <button class="btn ghost small" id="new-problem" type="button" data-i18n="newProblem">New problem</button>
+            <button class="btn ghost small" id="teacher-toggle" type="button" aria-expanded="false" data-i18n="teacherView">Teacher view</button>
+          </div>
+          <div class="teacher" id="teacher" hidden></div>
+        </div>
+        <div class="chat-col">
+          <div class="tutor-bar" id="tutor-bar" hidden></div>
+          <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation with your tutor"></div>
+          <div class="composer" id="composer">
+            <div class="choices" id="choices" hidden></div>
+            <form id="answer-form" class="answer" autocomplete="off">
+              <label for="answer-input" id="answer-label" class="answer-label"></label>
+              <div class="answer-row">
+                <input id="answer-input" class="math-input" spellcheck="false">
+                <button class="btn primary" type="submit" data-i18n="send">Send</button>
+              </div>
+              <div class="preview-tex" id="answer-preview" aria-hidden="true"></div>
+            </form>
+            <div class="helpers" id="helpers">
+              <span class="helpers-label" data-i18n="stuckLabel">Stuck?</span>
+              <button type="button" class="pill" data-event="hint" data-i18n="anotherHint">Another hint</button>
+              <button type="button" class="pill" data-event="simpler" data-i18n="simpler">Explain more simply</button>
+              <button type="button" class="pill" data-event="confused" data-i18n="confused">I'm confused</button>
+              <button type="button" class="pill" data-event="retry" data-i18n="retry" hidden>Try again</button>
+            </div>
+            <div class="script" id="script" hidden>
+              <span class="script-label" id="script-label" data-i18n="scriptLabel">Demo script — tap to send the next student reply:</span>
+              <button type="button" class="pill script-next" id="script-next"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span data-i18n="foot">AXIOM — Understand the Why. Reads with a vision model, checks with SymPy, and never decides correctness with an LLM.</span>
+  </footer>
+
+  <script src="/static/vendor/katex/katex.min.js" defer></script>
+  <script src="/static/vendor/katex/auto-render.min.js" defer></script>
+  <script src="/static/mathtext.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
