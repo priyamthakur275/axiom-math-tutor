@@ -673,3 +673,63 @@ def test_crossed_out_line_is_preserved_and_flagged_in_ui_and_prompt():
     js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
     assert "The AI thinks this line is crossed out — untick if it isn't" in js
     assert "AI को लगता है यह पंक्ति कटी हुई है" in js
+
+
+# -- Bounded transient retry regressions (502/503/504 only; never 429/401/403/404) --
+
+
+@pytest.mark.parametrize("provider", ["gemini", "anthropic"])
+def test_transient_503_retries_and_succeeds(monkeypatch, provider):
+    from app.vision import transcriber as tr_mod
+
+    monkeypatch.setattr(tr_mod, "_RETRY_BACKOFFS", (0.0, 0.0))
+    calls = 0
+
+    def handler(req):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(503, json={"error": {"message": "temporarily busy"}})
+        if provider == "gemini":
+            return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(GOOD)}]}}]})
+        return httpx.Response(200, json={"content": [{"type": "text", "text": json.dumps(GOOD)}]})
+
+    img = prepare_image(png(), "p.png", 8)
+    out = transcribe([img], settings(provider), httpx.Client(transport=httpx.MockTransport(handler)))
+    assert calls == 2
+    assert out.question_math == "5x - 7 = 3x + 9"
+
+
+def test_persistent_503_exhausts_bounded_retries_and_fails_cleanly(monkeypatch):
+    from app.vision import transcriber as tr_mod
+
+    monkeypatch.setattr(tr_mod, "_RETRY_BACKOFFS", (0.0, 0.0))
+    calls = 0
+
+    def handler(req):
+        nonlocal calls
+        calls += 1
+        return httpx.Response(503, text="upstream overloaded")
+
+    img = prepare_image(png(), "p.png", 8)
+    with pytest.raises(VisionError, match="temporarily unavailable"):
+        transcribe([img], settings("gemini"), httpx.Client(transport=httpx.MockTransport(handler)))
+    assert calls == 3
+
+
+@pytest.mark.parametrize("status", [401, 403, 404, 429, 500])
+def test_non_retryable_errors_never_retry(monkeypatch, status):
+    from app.vision import transcriber as tr_mod
+
+    monkeypatch.setattr(tr_mod, "_RETRY_BACKOFFS", (0.0, 0.0))
+    calls = 0
+
+    def handler(req):
+        nonlocal calls
+        calls += 1
+        return httpx.Response(status, text="error")
+
+    img = prepare_image(png(), "p.png", 8)
+    with pytest.raises(VisionError):
+        transcribe([img], settings("gemini"), httpx.Client(transport=httpx.MockTransport(handler)))
+    assert calls == 1

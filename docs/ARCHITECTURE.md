@@ -4,8 +4,8 @@
 
 ## Request flow
 
-1. `POST /api/transcribe` (multipart, 1–2 images): `vision/images.py` validates the format, size and dimensions, fixes EXIF rotation and downsizes to 1600 px. `vision/transcriber.py` runs off the asyncio event loop via Starlette's `run_in_threadpool`, sends the images to Gemini or Claude with a *transcribe-only* prompt, strictly validates JSON booleans (`readable`, `crossed_out`) and content structures (clamping confidences, forcing low confidence on `?`, failing closed on malformed booleans), and logs only safe metadata (`provider`, `status`, sanitized MIME type, byte size) on failures. Errors: 400 bad upload, 422 unreadable, 502 provider failure, 503 not configured.
-2. The student reviews and edits the lines in the browser. Confirmed lines count as confidence 1.0.
+1. `POST /api/transcribe` (multipart, 1–2 images): `vision/images.py` validates the format, size and dimensions, fixes EXIF rotation and downsizes to 1600 px. `vision/transcriber.py` runs off the asyncio event loop via Starlette's `run_in_threadpool`, sends the images to Gemini or Claude with bounded backoff retry (`502`/`503`/`504` only, never `429`/`401`/`403`/`404`) and a *transcribe-only* prompt, strictly validates JSON booleans (`readable`, `crossed_out`), sanitises `notes` (`_sanitise_notes` drops maths/correction commentary), clamps confidences (`?` forces `<= 0.4`), and logs only safe metadata (`provider`, `status`, sanitized MIME type, byte size) on failures. Errors: 400 bad upload, 422 unreadable, 502 provider failure, 503 not configured.
+2. The student reviews and edits the lines in the browser (AI-marked `crossed_out` lines display an untick confirmation notice). Confirmed lines count as confidence 1.0.
 3. `POST /api/sessions`: `math_engine.diagnosis.diagnose()` builds a `Diagnosis`, and `tutor.session.Session.start()` writes the first tutor turns.
 4. `POST /api/sessions/{id}/events`: `Session.handle()` processes `probe_answer | line | check_answer | hint | simpler | confused | explain | retry`.
 

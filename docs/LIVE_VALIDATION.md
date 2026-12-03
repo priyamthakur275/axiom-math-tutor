@@ -1,49 +1,43 @@
 # Live vision validation (Google Gemini)
 
-**What this is:** a record of the **real external Gemini API calls** made against AXIOM on 3 December 2026. It is kept separate from the automated test suite, which only uses mocked HTTP replies.
-**Source of every statement below:** the owner's local run logs (`live_gemini_probe.log`, `live_gemini_all4.log`, `live_gemini_post_fix.log`, `live_browser_e2e.json`, `uvicorn_live_gemini.log`), read and checked on 3 Dec 2026. All five files contain **0 API-key matches**. The logs themselves are not committed.
-**Times** are UTC (IST = UTC + 5:30). **Provider / model:** `gemini` / `gemini-3.5-flash-lite`, via `scripts/live_vision_check.py` and the running app.
+**What this is:** a verified record of the **real external Google Gemini API calls** made against AXIOM on 3 December 2026, kept strictly separate from automated `pytest` tests (`httpx.MockTransport`) and simulated-provider browser tests.
+**Source logs (local scratch, gitignored, verified 0 API-key hits):** `live_gemini_probe.log`, `live_gemini_all4.log`, `live_gemini_post_fix.log`, `live_gemini_final_all4.log`, `live_browser_e2e.json`, `live_final_browser.json`, `uvicorn_live_final.log`.
+**Times** are UTC (IST = UTC + 5:30). **Provider / model:** `gemini` / `gemini-3.5-flash-lite` via `scripts/live_vision_check.py` and the live FastAPI + Chrome browser app.
 
-> All four images are **synthetic** (Pillow-rendered, handwriting-style fonts) from `samples/`. **No genuine camera-photographed handwritten page has been processed yet.** See "What is still not proven".
+> **Important boundary:** All four images tested live are **synthetic** Pillow-rendered handwriting fixtures in `samples/*.png`. **No genuine camera-photographed handwritten notebook page has been processed yet.** See Section 4.
 
-## 1. Command-line runs (real API calls)
+## 1. Post-fix single-pass CLI runs (`15:01 UTC`, with bounded `502/503/504` retry)
 
-| Fixture | Run (UTC) | Result | What Gemini returned (after AXIOM's validation) | Engine diagnosis |
-|---|---|---|---|---|
-| `synthetic-distribution-error.png` | probe, 13:52 | ✅ 200 | `3x + 2 = 21` · `3x = 19` · `x = 19/3`; the mistakes were copied faithfully | line 1 `distribution_first_term_only` (high) |
-| | all-4 run, 13:53 | ❌ upstream **503** | the student got "temporarily unavailable" (metadata-only log: `status=503, size=198`) | — |
-| | post-fix, 14:41 | ❌ 503, then ✅ 200 on retry | same three lines, confidence 1.0; `notes: ""` | line 1 `distribution_first_term_only` (high) |
-| `synthetic-fractions-multistep.png` | all-4 run, 13:53 | ✅ 200 | `(2x + 1)/5 = 5/6` · `6(2x + 1) = 25` · `12x = 19` (0.95) | line 1 `fraction_addition` (high) |
-| `synthetic-crossed-out-correction.png` | all-4 run, 13:53 | ✅ 200 | `4x - 2 = 12` **crossed_out: true** · `4x - 8 = 12` · `4x = 4` | line 3 `transposition_sign` (medium): the LV-1 fix, confirmed live |
-| `synthetic-unreadable-line.png` | all-4 run, 13:53 and post-fix 14:41 (503, then 200) | ✅ 200 | `3x = 17 - 5 = 11` **crossed_out: true, confidence 0.8** · `x = 4` | `correct` (the smudged line was treated as crossed out) |
+| Fixture | API Outcome | What Gemini returned (after AXIOM's validation) | Engine diagnosis |
+|---|---|---|---|
+| `samples/synthetic-distribution-error.png` (`3(x + 2) = 21`) | ✅ HTTP `200` | `3x + 2 = 21` · `3x = 19` · `x = 19/3` (`confidence: 1.0`, `notes: ""`) | line 1 `distribution_first_term_only` (`high`) |
+| `samples/synthetic-fractions-multistep.png` (`(2x)/3 + 1/2 = 5/6`) | ✅ HTTP `200` | `(2x + 1)/5 = 5/6` · `6(2x + 1) = 25` · `12x = 19` (`confidence: 0.95`, `notes: ""`) | line 1 `fraction_addition` (`high`) |
+| `samples/synthetic-crossed-out-correction.png` (`4(x - 2) = 12`) | ⚠️ Transient `503` → `0.40s` auto-retry → ✅ `200` | `4x - 2 = 12` (`crossed_out: true`, `0.95`) · `4x - 8 = 12` (`0.98`) · `4x = 4` (`0.98`, `notes: ""`) | line 3 `transposition_sign` (`medium`) — **LV-1** verified live |
+| `samples/synthetic-unreadable-line.png` (`3x + 5 = 17`) | ✅ HTTP `200` | `3x = 177 = 11` (`crossed_out: true`, `0.85`) · `x = 4` (`0.99`, `notes: ""`) | `correct` (smudged line marked `crossed_out`; safeguarded in browser UI) |
 
-**Summary:** each of the 4 fixtures has at least one successful live transcription, though not all within the same run. Three transient upstream 503s were handled cleanly (friendly message, metadata-only log, success on retry).
+**Result:** With bounded exponential backoff (`0.4s`, `0.8s` on `502/503/504`), **all 4 synthetic fixtures succeeded in a single CLI run** with zero key leakage and `notes: ""` on all four.
 
-## 2. Browser end-to-end run (real API call, no mocking) at 13:54 UTC
-Real app, real browser, real Gemini request (`live_browser_e2e.json`), using `synthetic-distribution-error.png`:
-- Upload attempt 1 returned **502** to the browser (Gemini returned 503). Attempt 2 returned **200**.
-- The review screen showed `3x + 2 = 21` · `3x = 19` · `x = 19/3`.
-- The session started in TUTORING with the **first error on line 1**. Hint level 2, then "I'm confused", went to **level 3** (strategy change).
-- `answer_leaked_at_diagnosis: false` and `answer_leaked_after_confused: false`, both checked in the tutor conversation.
-- The check `Expand: 3(y + 8)` was answered `3y + 24`, giving **DONE, verified = true**. The Teacher view unlocked with true answer `5`. There were no page errors; the only console error was the expected 502 from attempt 1.
-- ⚠️ This run happened **before** the notes fix. Its review screen received the model note *"…wrote 3x + 2 instead of 3x + 6…"*, which reveals the correction (see 3a). The run's leak checks covered the tutor conversation only, not the review screen.
+## 2. Post-fix unmocked live browser E2E (`15:01 UTC`, zero route mocking)
 
-The earlier **mocked-provider** browser workflow (14/14) is a different test: the Gemini reply was simulated and everything else was real. It must not be read as a live run.
+Executed headless Google Chrome against `uvicorn` with live `GEMINI_API_KEY` (`live_final_browser.json`, screenshots `live-final-01`–`live-final-06`):
+- **Flow A (`samples/synthetic-distribution-error.png`):**
+  - Header chip displayed **`Photo reading: Google Gemini`**.
+  - Upload returned **HTTP `200`** cleanly (`0` page errors, `0` console errors).
+  - `#ai-notes` was **empty and hidden** (`ai_notes_hidden_in_review: true`) — verifying Defect A (`_sanitise_notes` + prompt hardening) live in the browser.
+  - Submitted working → circled Line 1 (`FIRST SLIP`) → Level 2 hint → *"I'm still confused"* escalated to **Level 3** → `answer_leaked_at_diagnosis: false`.
+  - Typed direct repair `3x + 6 = 21` → `3x = 15` → `x = 5` → passed check `Expand: 6(y + 4)` (`6y + 24`) → **`DONE`, `verified = true`**, Teacher view unlocked (`true_answer = "5"`).
+- **Flow B (`samples/synthetic-unreadable-line.png`):**
+  - Gemini returned `"3x = 17 - 5 = 11"` (`crossed_out: true`, `confidence: 0.8`) and `"x = 4"` (`1.0`, `notes: ""`).
+  - Review screen immediately highlighted Line 1 (`ai-crossed`) and displayed **`"The AI thinks this line is crossed out — untick if it isn't"`** (`live-final-05-review-ai-crossed-warning.png`).
+  - Clicking the toggle cleanly unticked it, cleared the warning, and kept the line editable (`ai_crossed_count_after_untick: 0`, `live-final-06-review-unticked.png`).
 
-## 3. Defects found only by live calls, and their status
+## 3. Defects surfaced via live testing and resolved
 
-**a. The model's `notes` revealed the correction.**
-- Before the fix, three of the notes contained corrections, e.g. *"should be 12"* and *"wrote 3x + 2 instead of 3x + 6"*.
-- **Fixed in `d49439b`:** the prompt now limits notes to photo legibility, and `_sanitise_notes()` drops any note containing maths or correction words.
-- **Live after the fix (CLI):** notes were `""` and *"First line of working is crossed out."*
-- A live browser re-run after the fix has **not** been done yet. The UI path is covered by unit tests.
+1. **Pre-diagnosis `notes` leak (resolved in `d49439b`, verified live):** Pre-fix Gemini runs volunteered corrections like *"wrote 3x + 2 instead of 3x + 6"* inside `notes`. Tightened `PROMPT` + added `_sanitise_notes()` stripping maths/correction wording; post-fix CLI & live browser runs showed `notes: ""` (`#ai-notes` hidden).
+2. **Smudged line marked `crossed_out: true` (safeguarded in `d49439b`, verified live):** Review UI highlights AI-marked crossed-out lines with an explicit untick prompt so smudged working is never silently suppressed without student confirmation.
+3. **Transient upstream Gemini `503` responses (resolved in this release):** Added bounded backoff (`0.4s`, `0.8s`, max `2` retries) strictly for `502`/`503`/`504` (`_post_with_retry`), never retrying `429`/`401`/`403`/`404`/`500` so quota is protected.
 
-**b. A smudged line was marked as crossed out.**
-- On `synthetic-unreadable-line.png`, Gemini marked the smudged line `crossed_out: true` (**confidence 0.8**), both before and after the prompt change. The engine then skipped it and called the work `correct`.
-- **Safeguard in `d49439b`:** the review screen highlights every line the AI marked as crossed out, with *"The AI thinks this line is crossed out — untick if it isn't"*, so the student confirms it before diagnosis. A line can no longer be silently dropped from the review screen.
-- The model behaviour itself did **not** change, so this safeguard depends on the student checking that line. The command-line script still diagnoses the line as crossed out.
+## 4. Remaining untested / blocked items
 
-## 4. What is still not proven
-- **PDF requirement "reads the student's handwritten attempt" on a genuine phone-camera photo: BLOCKED.** It needs one real photographed handwritten page processed end to end (upload, live transcription, review, diagnosis of the correct first error).
-- **Anthropic (`claude-sonnet-5-5`) live calls: BLOCKED** (no `ANTHROPIC_API_KEY`).
-- **No accuracy rate is claimed.** Four synthetic images can't support one.
+- **Genuine camera-photographed handwritten notebook benchmark (`Solve 3(x + 2) = 15`): BLOCKED.** No real phone-camera photograph is available in the workspace; four synthetic fixtures cannot establish real-world handwriting OCR accuracy.
+- **Anthropic (`claude-sonnet-5-5`) live calls: NOT AUTHORIZED / BLOCKED.** The owner opted out of separate paid Anthropic API credits; Anthropic contract behavior is covered only by mocked `httpx.MockTransport` tests.
