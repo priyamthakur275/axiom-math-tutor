@@ -116,9 +116,9 @@ ruff check app tests scripts
 mypy app
 ```
 
-### Live Vision API checks (blocked without credentials)
+### Live Vision API checks
 
-Live handwriting transcription requires an external API key and is **not verified** in the no-key audit environment (only mocked HTTP transport contract tests run in `pytest`). With a key configured via `.env` or environment variable, validate both providers across a real camera-photographed notebook page or the 4 representative synthetic pages in `samples/` with one command:
+`pytest` never calls a real API (provider tests use a mocked HTTP transport). Separately, **real Google Gemini requests have succeeded on all four synthetic fixtures below** (3 Dec 2026, including one zero-mock browser run); details, defects found and what is still unproven are in [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md). **Reading a genuine camera-photographed handwritten page is still BLOCKED** until one is run, and Anthropic has not been called live. With a key configured via `.env` or environment variable, validate both providers across a real camera-photographed notebook page or the 4 representative synthetic pages in `samples/` with one command:
 
 ```bash
 # Google Gemini (default: gemini-3.5-flash-lite)
@@ -158,13 +158,13 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 ## Changelog
 
 - **Latest on `main` (after v1.0.0):** Live-Gemini review safeguards: sanitised transcription `notes` and updated prompt to block mistake/answer leaks (`_sanitise_notes`), and highlighted AI-marked `crossed_out` lines with an untick confirmation notice in the Review UI (plus updated prompt for smudged vs crossed-out handwriting). **451 tests**.
-- **Previously merged after v1.0.0:** QA hardening v2.1 (strict provider-response validation, metadata-only error logging, equation repairs accepted during probes, non-blocking transcription); **LV-1** fix: a term moved across `=` without changing sign and combined in the same step is no longer misreported as an arithmetic slip with the hint "your method is right"; **LV-2** fix: `scripts/live_vision_check.py` no longer crashes without a terminal after a successful live call; Teacher-view step table is keyboard-focusable (axe). 438 tests. Live photo transcription is still unverified (see below).
+- **Previously merged after v1.0.0:** QA hardening v2.1 (strict provider-response validation, metadata-only error logging, equation repairs accepted during probes, non-blocking transcription); **LV-1** fix: a term moved across `=` without changing sign and combined in the same step is no longer misreported as an arithmetic slip with the hint "your method is right"; **LV-2** fix: `scripts/live_vision_check.py` no longer crashes without a terminal after a successful live call; Teacher-view step table is keyboard-focusable (axe). 438 tests. Live photo transcription was unverified at that point (see below).
 - **v1.0.0:** first submission.
 
 ## Known limitations
 
 - Supports **one-variable** equations (linear, quadratic, simple rational) and expressions (expansion, identities, fractions, exponents). Pairs of linear equations, inequalities, trigonometry, geometry and word problems are not diagnosed. The app says so instead of guessing.
-- Handwriting accuracy depends on the vision model. The provider integrations are checked against the documented request formats with mocked responses; **a live call to a real handwritten photo still needs to be run with your key** (`scripts/live_vision_check.py`). The confirm-and-edit screen is the safeguard either way.
+- Handwriting accuracy depends on the vision model. Live Gemini calls have succeeded on four *synthetic* handwriting images only; **a genuine camera-photographed handwritten page has not been processed yet**, and Anthropic is checked against mocked responses only. Gemini marked a smudged line as crossed out (confidence 0.8); the review screen flags such lines so the student must confirm them. The confirm-and-edit screen is the safeguard either way.
 - Equivalent solution sets prove each line is *true*, not that the *method* was sound (jumping straight to `x = 8` is accepted). The understanding check is what tests the method.
 - The misconception library is finite. Unmatched invalid steps are reported as *unclassified* with a generic (but still non-revealing) ladder.
 - When a student moves a term across `=` without changing its sign **and** combines it in the same line (`4x - 8 = 12` → `4x = 4`), the moved term is no longer visible, so AXIOM reports the sign misconception with *medium* confidence and keeps "arithmetic slip" as the recorded alternative.

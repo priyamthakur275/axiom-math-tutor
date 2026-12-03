@@ -51,6 +51,8 @@ Status labels: **VERIFIED** (executed here and observed), **COMPLETED** (impleme
 | Deployment | **NOT DONE** | Needs the public repo first; not required by the brief. |
 | Narrated demo video ≤ 5 min | **REQUIRES OWNER ACTION** | Silent footage of both demos is provided; your voice and a real photo upload are needed. |
 
+> **Addendum, 3 Dec 2026 (historical table above left unchanged):** real Google Gemini requests have since succeeded on all four synthetic fixtures, including one zero-mock browser run; live calls exposed two defects (correction-revealing `notes`, and a smudged line marked `crossed_out` at 0.8 confidence) addressed in `d49439b` by note sanitising and a student-confirmation notice. `main` now has 451 tests. Reading a **genuine camera-photographed** handwritten page and live Anthropic calls remain **BLOCKED**. Evidence: [LIVE_VALIDATION.md](LIVE_VALIDATION.md).
+
 ## 4. Remaining design limitations (honest)
 - **Equivalent solution sets prove that each line is *true*, not that the student's *method* was sound.** For example, jumping straight from the question to `x = 8` is accepted. The understanding check is what tests the method. This is a deliberate trade-off that keeps every valid alternative method accepted.
 - Expression equivalence ignores domain issues (`x/x` versus `1`).
