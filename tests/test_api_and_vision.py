@@ -590,3 +590,86 @@ def test_provider_error_sanitizes_unusual_content_type_header(caplog):
     assert f"size={len(body.encode())}" in caplog.text
     assert "RAW_BODY_LEAK_888" not in caplog.text
     assert "INJECTED_SECRET_HEADER" not in caplog.text
+
+
+# -- Live Gemini QA regressions: notes leak & silent crossed-out suppression --
+
+
+@pytest.mark.parametrize(
+    "leaking_notes",
+    [
+        "3x + 6",
+        "Student wrote 3x + 2 instead of 3x + 6",
+        "instead of dividing",
+        "Student made an error on line 1",
+        "Line 2 has a mistake",
+        "Should be x = 5",
+        "wrong sign after =",
+        "Forgot to distribute the 3",
+    ],
+)
+def test_normalise_transcription_drops_leaking_or_math_notes(leaking_notes):
+    out = normalise_transcription(
+        {
+            "readable": True,
+            "task": "solve",
+            "question_math": "3(x + 2) = 21",
+            "lines": [{"text": "3x + 2 = 21", "confidence": 0.95}],
+            "notes": leaking_notes,
+        },
+        "ai:gemini/gemini-3.5-flash-lite",
+    )
+    assert out.notes == ""
+
+
+@pytest.mark.parametrize(
+    "clean_notes",
+    [
+        "line 3 partly cut off",
+        "lines 1 and 2 slightly blurry",
+        "shadow across the right margin",
+        "",
+    ],
+)
+def test_normalise_transcription_keeps_plain_legibility_notes(clean_notes):
+    out = normalise_transcription(
+        {
+            "readable": True,
+            "task": "solve",
+            "question_math": "3(x + 2) = 21",
+            "lines": [{"text": "3x + 2 = 21", "confidence": 0.95}],
+            "notes": clean_notes,
+        },
+        "ai:gemini/gemini-3.5-flash-lite",
+    )
+    assert out.notes == clean_notes
+
+
+def test_crossed_out_line_is_preserved_and_flagged_in_ui_and_prompt():
+    from pathlib import Path
+
+    from app.vision.transcriber import PROMPT
+
+    out = normalise_transcription(
+        {
+            "readable": True,
+            "task": "solve",
+            "question_math": "4(x - 2) = 12",
+            "lines": [
+                {"text": "4x - 2 = 12", "confidence": 0.9, "crossed_out": True},
+                {"text": "4x - 8 = 12", "confidence": 1.0, "crossed_out": False},
+            ],
+            "notes": "Student made an error on line 1 instead of 4x - 8 = 12",
+        },
+        "ai:gemini/gemini-3.5-flash-lite",
+    )
+    assert len(out.lines) == 2
+    assert out.lines[0] == {"text": "4x - 2 = 12", "confidence": 0.9, "crossed_out": True}
+    assert out.notes == ""
+
+    assert "NEVER mention mistakes, corrections, or correct answers" in PROMPT
+    assert "smudged, faint or unclear line is NOT crossed out" in PROMPT
+
+    js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    assert "The AI thinks this line is crossed out — untick if it isn't" in js
+    assert "AI को लगता है यह पंक्ति कटी हुई है" in js

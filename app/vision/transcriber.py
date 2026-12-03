@@ -37,8 +37,8 @@ Write maths in plain ASCII:
 - powers with ^ (x^2), multiplication with * or juxtaposition (3x, 3(x+2)), division with / and brackets,
   fractions as (a)/(b), square root as sqrt(...), plus-minus as ±.
 - one line of working per entry, in the order written; skip words like "Solution", "Ans", "therefore".
-- if a character is unreadable, write ? in its place and lower the confidence.
-- if a line is crossed out, still include it and set crossed_out to true.
+- if a character is unreadable, write ? in its place and lower the confidence. A smudged, faint or unclear line is NOT crossed out — use ? and lower confidence instead of marking crossed_out.
+- set crossed_out to true ONLY when there is a clear strike-through line drawn across the working; still include its text.
 
 Return ONLY a JSON object with this shape:
 {
@@ -47,7 +47,7 @@ Return ONLY a JSON object with this shape:
   "question_text": "the question as written, in words",
   "question_math": "the main equation or expression of the question in ASCII, or empty string",
   "lines": [ {"text": "...", "confidence": 0.0-1.0, "crossed_out": false} ],
-  "notes": "anything the tutor should know (e.g. 'line 3 partly cut off')"
+  "notes": "photo legibility or framing only (e.g. 'line 3 partly cut off', or empty string); NEVER mention mistakes, corrections, or correct answers"
 }
 confidence means: how sure you are that the text matches what is written (not whether the maths is right)."""
 
@@ -101,6 +101,31 @@ def _strict_bool(value: Any) -> bool:
     return value if isinstance(value, bool) else False
 
 
+_NOTE_LEAK_WORDS = re.compile(
+    r"\b(?:instead|should|correct(?:ed|ion|ly)?|wrong|mistake|error|slip|answer|solution|"
+    r"fix(?:ed)?|forgot|multiply|distribut\w*|transpos\w*|expand\w*|simplif\w*|solv\w*|factor\w*)\b",
+    re.IGNORECASE,
+)
+_NOTE_LINE_REF = re.compile(
+    r"\b(?:lines?|rows?|pages?|photos?)\s*\d+(?:\s*(?:,|and|&|-|to)\s*\d+)*\b",
+    re.IGNORECASE,
+)
+_NOTE_MATH = re.compile(r"[=+*/^×÷±√]|\d|(?<!\w)-[A-Za-z0-9]|\s-\s")
+
+
+def _sanitise_notes(value: Any) -> str:
+    """Keep notes only when they describe plain photo legibility — never maths or corrections."""
+    text = _clean_str(value, 400)
+    if not text:
+        return ""
+    if _NOTE_LEAK_WORDS.search(text):
+        return ""
+    stripped = _NOTE_LINE_REF.sub("", text)
+    if _NOTE_MATH.search(stripped):
+        return ""
+    return text
+
+
 def normalise_transcription(data: dict[str, Any], source: str) -> Transcription:
     """Validate and clean whatever the model returned. Never trust it blindly."""
     raw_lines = data.get("lines")
@@ -138,7 +163,7 @@ def normalise_transcription(data: dict[str, Any], source: str) -> Transcription:
         question_text=_clean_str(data.get("question_text"), 400),
         question_math=_clean_str(data.get("question_math"), 160),
         lines=lines,
-        notes=_clean_str(data.get("notes"), 400),
+        notes=_sanitise_notes(data.get("notes")),
         source=source,
     )
 

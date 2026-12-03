@@ -75,6 +75,7 @@
       teacherLocked: "Answers and step solutions stay hidden until this lesson finishes.",
       categories: { careless: "Careless slip", conceptual: "Conceptual gap" },
       statLabels: { max_level: "Max hint level", probes_right: "Probes right", probes_wrong: "Probes wrong", wrong_rewrites: "Wrong rewrites", same_error_repeats: "Same error repeated", confusion_signals: "Confusion signals", level_at_fix: "Level at fix", check_attempts: "Check attempts" },
+      aiCrossedNote: "The AI thinks this line is crossed out — untick if it isn't",
     },
     hi: {
       tagline: "क्यों को समझें।",
@@ -147,6 +148,7 @@
       teacherLocked: "पाठ खत्म होने तक सही उत्तर और चरणों के हल छिपे रहते हैं।",
       categories: { careless: "लापरवाही की चूक", conceptual: "अवधारणा की कमी" },
       statLabels: { max_level: "अधिकतम संकेत स्तर", probes_right: "सही छोटे प्रश्न", probes_wrong: "गलत छोटे प्रश्न", wrong_rewrites: "गलत प्रयास", same_error_repeats: "वही गलती दोहराई", confusion_signals: "उलझन संकेत", level_at_fix: "सुधार पर स्तर", check_attempts: "जाँच प्रयास" },
+      aiCrossedNote: "AI को लगता है यह पंक्ति कटी हुई है — अगर नहीं है तो हटाएँ",
     },
   };
 
@@ -177,6 +179,8 @@
         const txt = cross.querySelector(".cross-txt");
         if (txt) txt.textContent = on ? t("crossed") : t("crossOut");
       }
+      const cNote = li.querySelector(".crossed-note");
+      if (cNote) cNote.textContent = t("aiCrossedNote");
       const del = li.querySelector(".del");
       if (del) { del.title = t("remove"); del.setAttribute("aria-label", t("remove")); }
     });
@@ -344,19 +348,22 @@
     const li = document.createElement("li");
     const conf = typeof l.confidence === "number" ? l.confidence : 1;
     const low = conf < 0.75;
+    const aiCrossed = state.source === "ai" && !!l.crossed_out;
     const pct = Math.round(conf * 100);
     const lineIdx = $("#edit-lines").children.length + 1;
-    li.className = "edit-line" + (low ? " low" : "") + (l.crossed_out ? " crossed" : "");
+    li.className = "edit-line" + (low ? " low" : "") + (l.crossed_out ? " crossed" : "") + (aiCrossed ? " ai-crossed" : "");
     li.dataset.conf = String(conf);
     li.dataset.crossed = l.crossed_out ? "1" : "";
+    li.dataset.aiCrossed = aiCrossed ? "1" : "";
     const confLabel = state.source === "ai" ? esc(low ? t("checkConf", { n: pct }) : t("conf", { n: pct })) : "";
     const crossText = l.crossed_out ? t("crossed") : t("crossOut");
+    const crossedNote = aiCrossed ? `<p class="crossed-note">${esc(t("aiCrossedNote"))}</p>` : "";
     li.innerHTML = `<input class="math-input" spellcheck="false" autocomplete="off" aria-label="${esc(t("lineN", { n: lineIdx }))}">
       <span class="line-tools">
         <button type="button" class="icon-btn cross" aria-pressed="${l.crossed_out ? "true" : "false"}" title="${esc(t("markCrossed"))}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M5.2 5.2C5.7 3.9 7 3.2 8.4 3.4c1.4.2 2.4 1 2.4 2.1M10.8 10.8c-.4 1.3-1.7 2-3.2 1.8-1.4-.2-2.4-1-2.4-2.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="cross-txt">${esc(crossText)}</span></button>
         <button type="button" class="icon-btn del" title="${esc(t("remove"))}" aria-label="${esc(t("remove"))}">×</button>
       </span>
-      <div class="edit-line-meta"><div class="preview-tex" aria-hidden="true"></div><span class="conf">${confLabel}</span></div>`;
+      <div class="edit-line-meta"><div class="preview-tex" aria-hidden="true"></div><span class="conf">${confLabel}</span></div>${crossedNote}`;
     const input = li.querySelector("input");
     input.value = l.text || "";
     input.addEventListener("input", () => {
@@ -371,6 +378,12 @@
       const on = !li.dataset.crossed;
       li.dataset.crossed = on ? "1" : "";
       li.classList.toggle("crossed", on);
+      if (!on) {
+        li.dataset.aiCrossed = "";
+        li.classList.remove("ai-crossed");
+        const cNote = li.querySelector(".crossed-note");
+        if (cNote) cNote.remove();
+      }
       e.currentTarget.setAttribute("aria-pressed", String(on));
       const txt = e.currentTarget.querySelector(".cross-txt");
       if (txt) txt.textContent = on ? t("crossed") : t("crossOut");

@@ -500,13 +500,20 @@ select { flex: 0 0 auto; }
   border: 1px solid var(--rule);
   background: var(--paper);
 }
-.edit-line.low { border-color: var(--amber-border); border-left: 4px solid var(--amber); background: #fffbf0; }
+.edit-line.low, .edit-line.ai-crossed { border-color: var(--amber-border); border-left: 4px solid var(--amber); background: #fffbf0; }
 .edit-line.bad { border-color: var(--red); border-left: 4px solid var(--red); background: #fff6f5; }
 .edit-line::before { content: counter(ln); font: 700 .82rem var(--sans); color: var(--muted); text-align: right; }
 .edit-line .math-input { background: #fff; }
-.edit-line.low .math-input { border-color: var(--amber-border); }
+.edit-line.low .math-input, .edit-line.ai-crossed .math-input { border-color: var(--amber-border); }
 .edit-line.bad .math-input { border-color: var(--red); background: var(--red-soft); }
 .edit-line.crossed .math-input { text-decoration: line-through; color: var(--muted); background: var(--paper-2); }
+.edit-line .crossed-note {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 500;
+  color: var(--amber);
+}
 .edit-line-meta {
   grid-column: 2 / -1;
   display: flex;

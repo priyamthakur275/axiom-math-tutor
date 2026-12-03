@@ -111,7 +111,7 @@ Without a key, the header shows *"Photo reading off"*. Uploading then explains t
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                         # 438 tests
+pytest                         # 451 tests
 ruff check app tests scripts
 mypy app
 ```
@@ -157,7 +157,8 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 
 ## Changelog
 
-- **Unreleased (merged after v1.0.0):** QA hardening v2.1 (strict provider-response validation, metadata-only error logging, equation repairs accepted during probes, non-blocking transcription); **LV-1** fix: a term moved across `=` without changing sign and combined in the same step is no longer misreported as an arithmetic slip with the hint "your method is right"; **LV-2** fix: `scripts/live_vision_check.py` no longer crashes without a terminal after a successful live call; Teacher-view step table is keyboard-focusable (axe). 438 tests. Live photo transcription is still unverified (see below).
+- **Latest on `main` (after v1.0.0):** Live-Gemini review safeguards: sanitised transcription `notes` and updated prompt to block mistake/answer leaks (`_sanitise_notes`), and highlighted AI-marked `crossed_out` lines with an untick confirmation notice in the Review UI (plus updated prompt for smudged vs crossed-out handwriting). **451 tests**.
+- **Previously merged after v1.0.0:** QA hardening v2.1 (strict provider-response validation, metadata-only error logging, equation repairs accepted during probes, non-blocking transcription); **LV-1** fix: a term moved across `=` without changing sign and combined in the same step is no longer misreported as an arithmetic slip with the hint "your method is right"; **LV-2** fix: `scripts/live_vision_check.py` no longer crashes without a terminal after a successful live call; Teacher-view step table is keyboard-focusable (axe). 438 tests. Live photo transcription is still unverified (see below).
 - **v1.0.0:** first submission.
 
 ## Known limitations
