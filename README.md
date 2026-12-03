@@ -111,7 +111,7 @@ Without a key, the header shows *"Photo reading off"*. Uploading then explains t
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                         # 345 tests
+pytest                         # 346 tests
 ruff check app tests scripts
 mypy app
 ```
