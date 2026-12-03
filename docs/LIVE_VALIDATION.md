@@ -4,7 +4,7 @@
 **Source logs (local scratch, gitignored, verified 0 API-key hits):** `live_gemini_probe.log`, `live_gemini_all4.log`, `live_gemini_post_fix.log`, `live_gemini_final_all4.log`, `live_browser_e2e.json`, `live_final_browser.json`, `uvicorn_live_final.log`.
 **Times** are UTC (IST = UTC + 5:30). **Provider / model:** `gemini` / `gemini-3.5-flash-lite` via `scripts/live_vision_check.py` and the live FastAPI + Chrome browser app.
 
-> **Important boundary:** Section 1–2 below cover the 4 **synthetic** Pillow-rendered handwriting fixtures in `samples/*.png`. Section 4 covers **real web-sourced handwriting photographs (`A01`–`A08`, `WEB-PHOTO`)** tested privately (`scratch/qa-private/`) with **live Gemini** and **unmocked Chrome E2E**. Web-sourced community photographs are **never republished** in GitHub/ZIPs and are **strictly distinguished from owner-camera photographs (`OWNER-CAMERA`)**, which remain **BLOCKED** pending an owner photo. See Section 5.
+> **Important boundary:** Section 1–2 below cover the 4 **synthetic** Pillow-rendered handwriting fixtures in `samples/*.png`. Section 4 covers **real web-sourced handwriting photographs (`A01`–`A08`, `WEB-PHOTO`)** tested privately (`scratch/qa-private/`) with **live Gemini** and **unmocked Chrome E2E**. Web-sourced community photographs are **never republished** in GitHub/ZIPs and are **strictly distinguished from owner-camera photographs (`OWNER-CAMERA`)**, which have now **passed live** (Section 7).
 
 ## 1. Post-fix single-pass CLI runs (`15:01 UTC`, with bounded `502/503/504` retry)
 
@@ -48,10 +48,10 @@ All `8/8` referenced web sources (`A01`–`A08`) were fetched cleanly into a pri
 
 ## 5. Remaining untested / blocked items
 
-- **Owner-captured camera-photographed notebook benchmark (`OWNER-CAMERA`, `Solve 3(x + 2) = 15`): now PASSED** (see §6).
+- **Owner-captured camera-photographed notebook benchmark (`OWNER-CAMERA`, `Solve 3(x + 2) = 15`): now PASSED** (see §7).
 - **Anthropic (`claude-sonnet-5-5`) live calls: NOT AUTHORIZED / BLOCKED.** The owner opted out of separate paid Anthropic API credits; Anthropic contract behavior is covered only by mocked `httpx.MockTransport` tests.
 
-## 5. Independent re-check of the real-photo logs (3 Dec 2026, about 16:10 UTC)
+## 6. Independent re-check of the real-photo logs (3 Dec 2026, about 16:10 UTC)
 I read the raw logs (`live_real_photos_gemini.log/.json`, `live_cli_a06_p2_postfixed.log`, `real_photo_browser_prefixed.json`, `real_photo_browser_postfixed.json`; all contain 0 API-key matches) and re-ran diagnosis on the logged transcriptions with the current engine.
 - **Confirmed:** 12/12 live Gemini requests succeeded, and all `notes` were empty. A06_p3 ran end to end in the browser with no mocking (`sign_slip` on the dropped minus, then repaired to `DONE`, `verified: true`). In the earlier A03 browser run, the crossed-out notice appeared and untick/retick worked.
 - **`ENGINE_ERROR` in the corpus log was a QA-script bug, not an app bug:** the script read a `status` field the `Diagnosis` object does not have (it is `final_status`). Re-run on the logged transcriptions:
@@ -67,7 +67,7 @@ I read the raw logs (`live_real_photos_gemini.log/.json`, `live_cli_a06_p2_postf
 - **Not confirmed:** A06_p2's last line was read as `x=1/16` in one run and `x=1 1/15` in another, so which one matches the photo is unknown. The CLI itself logged "fidelity NOT confirmed". In the post-fix A03 browser run, Gemini marked no line as crossed out, so the notice did not appear there.
 - **Takeaway:** on real handwriting, the review-and-edit screen matters. A single misread sign (A04_p6) changes the diagnosis.
 
-## 6. Owner phone-camera photo (`OWNER-CAMERA`, 3 Dec 2026, 16:16 UTC)
+## 7. Owner phone-camera photo (`OWNER-CAMERA`, 3 Dec 2026, 16:16 UTC)
 The owner wrote `Solve: 3(x + 2) = 15` by hand with a deliberate mistake, photographed it on a phone, and it was run live with no mocking (`live_owner_camera_cli.log`, `live_owner_camera_browser.json`; 0 API-key matches). The photo is private and not committed.
 - **Gemini read:** question `3(x+2) = 15`; lines `3x + 2 = 15` · `3x = 15 - 2` · `3x = 13` · `x = 13 / 3` (confidence 0.95, 0.95, 0.95, 0.85), `notes: ""`. I compared this with the photo by hand: all four lines match what is written, including the mistake, and the "Q)" and "Ans" margin labels were correctly left out. The script's own fidelity prompt could not run without a terminal, so it logs "not confirmed"; the hand check covers that.
 - **Diagnosis:** `wrong`, first error **line 1** `distribution_first_term_only` (high); later lines follow from it. The first hint asks which terms the 3 multiplies, without giving the answer.
