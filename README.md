@@ -102,7 +102,7 @@ Open http://localhost:8000.
 |---|---|
 | `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` | Enables photo reading. One is enough. |
 | `VISION_PROVIDER` | `auto` (default), `gemini` or `anthropic` |
-| `GEMINI_MODEL` / `ANTHROPIC_MODEL` | Model IDs. Defaults: `gemini-3.5-flash-lite` (Google's current stable Flash-Lite; `gemini-2.5-flash` is now limited to existing users) and `claude-sonnet-5-5` |
+| `GEMINI_MODEL` / `ANTHROPIC_MODEL` | Model IDs. Defaults: `gemini-3.5-flash-lite` (Google's current stable Flash-Lite; `gemini-2.5-flash` is now limited to existing users) and `claude-sonnet-5-5` (current active Anthropic Sonnet 5.5; `claude-sonnet-5` legacy active is also supported via override) |
 | `MAX_UPLOAD_MB`, `VISION_TIMEOUT_SECONDS` | Limits |
 
 Without a key, the header shows *"Photo reading off"*. Uploading then explains this and opens the typing screen. The demos and the whole diagnosis/tutoring pipeline still work, because they don't need an AI model.
@@ -118,13 +118,13 @@ mypy app
 
 ### Live Vision API checks (blocked without credentials)
 
-Live handwriting transcription requires an external API key and is **not verified** in the no-key audit environment (only mocked HTTP transport contract tests run in `pytest`). With a key configured via `.env` or environment variable, validate both providers across the 4 representative sample pages in `samples/` with one command:
+Live handwriting transcription requires an external API key and is **not verified** in the no-key audit environment (only mocked HTTP transport contract tests run in `pytest`). With a key configured via `.env` or environment variable, validate both providers across a real camera-photographed notebook page or the 4 representative synthetic pages in `samples/` with one command:
 
 ```bash
 # Google Gemini (default: gemini-3.5-flash-lite)
 VISION_PROVIDER=gemini python scripts/live_vision_check.py samples/synthetic-distribution-error.png
 
-# Anthropic Claude (default: claude-sonnet-5-5)
+# Anthropic Claude (default: claude-sonnet-5-5; override with ANTHROPIC_MODEL=claude-sonnet-5 if desired)
 VISION_PROVIDER=anthropic python scripts/live_vision_check.py samples/synthetic-fractions-multistep.png
 ```
 
