@@ -56,7 +56,7 @@ def get_settings() -> Settings:
         gemini_key=gemini_key,
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip(),
         anthropic_key=anthropic_key,
-        anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5").strip(),
+        anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5").strip(),
         max_upload_mb=float(os.getenv("MAX_UPLOAD_MB", "8")),
         request_timeout=float(os.getenv("VISION_TIMEOUT_SECONDS", "60")),
     )
