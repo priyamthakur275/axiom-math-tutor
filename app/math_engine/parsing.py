@@ -65,6 +65,8 @@ _LEADING_NOISE = re.compile(
     r"^\s*(?:=>|⇒|→|∴|\b(?:therefore|hence|so)\b"
     r"|step\s*\d+\s*[:.)]"
     r"|\b(?:sol(?:ution)?|ans(?:wer)?)\s*(?::-|[:.])\s*"
+    r"|\b(?:solve|simplify|evaluate|factori[sz]e)\s*(?::-|:)\s*"
+    r"|\bq\s*\d*\s*(?::-|[:.)])(?=\s)\s*"
     r"|\((?:i{1,3}|iv|[a-w])\)(?=\s)|[a-w][.)](?=\s)|\d+[.)](?=\s))\s*",
     re.IGNORECASE,
 )

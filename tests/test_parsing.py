@@ -99,3 +99,21 @@ def test_mixed_fraction_does_not_mangle_variable_fraction():
 )
 def test_bracketed_variables_are_not_stripped_as_item_labels(raw, expected):
     assert normalise(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "raw, expected, expected_kind",
+    [
+        ("Q1. 2x + 4 = 10", "2x + 4 = 10", "equation"),
+        ("Q1) 2x + 4 = 10", "2x + 4 = 10", "equation"),
+        ("Q: 2x + 4 = 10", "2x + 4 = 10", "equation"),
+        ("Q) Solve: 2x + 4 = 10", "2x + 4 = 10", "equation"),
+        ("Solve: 3(x + 2) = 15", "3(x + 2) = 15", "equation"),
+        ("Simplify: (x + 2)^2", "(x + 2)^2", "expression"),
+        ("q + 1 = 3", "q + 1 = 3", "equation"),
+        ("q = 5", "q = 5", "equation"),
+    ],
+)
+def test_question_and_task_prefixes_normalised_without_mangling_variable_q(raw, expected, expected_kind):
+    assert normalise(raw) == expected
+    assert parse_line(raw).kind == expected_kind
