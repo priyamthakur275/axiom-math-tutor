@@ -3,7 +3,8 @@
 **AXIOM** *(formerly known internally as Margin)* is an AI maths tutor for Class 10. A student uploads a photo of a question and their handwritten attempt. AXIOM reads the working, checks **every step** exactly, circles the **first line where the reasoning broke**, and then helps the student repair that line themselves. It does not print the solution.
 
 > **Demo video:** [Watch / download narrated walkthrough (`axiom-demo.mp4`, 2:24)](https://github.com/priyamthakur275/axiom-math-tutor/releases/download/v1.0.0/axiom-demo.mp4)
-> **GitHub repository:** https://github.com/priyamthakur275/axiom-math-tutor (runs locally in 2 minutes; not deployed to Render yet)
+> **Live demo:** https://axiom-math-tutor.onrender.com (free hosting: the first visit after a quiet spell can take about a minute to wake up. The three demos and typed working run fully; photo reading is off on the public link so no API key is exposed. Run locally with a key to try photos.)
+> **GitHub repository:** https://github.com/priyamthakur275/axiom-math-tutor (runs locally in 2 minutes)
 
 ![Scenario B: the tutor circles the broken line and adapts](docs/screenshots/scenario-b-arjun.png)
 
@@ -185,7 +186,7 @@ These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so 
 
 ## Deployment
 
-`render.yaml` is included (Render free tier: `pip install -r requirements.txt`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, set `GEMINI_API_KEY` as a secret). The app has not been deployed yet.
+`render.yaml` is included (Render free tier: `pip install -r requirements.txt`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, set `GEMINI_API_KEY` as a secret). Deployed (free plan, no API key, demos and typed working only) at https://axiom-math-tutor.onrender.com.
 
 ## Attribution
 
