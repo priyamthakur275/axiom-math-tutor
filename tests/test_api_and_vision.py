@@ -200,3 +200,393 @@ def test_model_env_overrides(monkeypatch):
     s2 = get_settings()
     assert s2.gemini_model == "gemini-3.5-flash"
     assert s2.anthropic_model == "claude-sonnet-5-5"
+
+
+# -- QA hardening regressions: Issue 1 & Issue 3 --------------------------------
+
+
+@pytest.mark.parametrize("provider", ["gemini", "anthropic"])
+@pytest.mark.parametrize(
+    "response_factory",
+    [
+        lambda: httpx.Response(200, text="<html><body>Bad Gateway Proxy</body></html>",
+                               headers={"content-type": "text/html"}),
+        lambda: httpx.Response(200, json=[]),
+        lambda: httpx.Response(200, json="unexpected-string"),
+        lambda: httpx.Response(200, json={}),
+        lambda: httpx.Response(200, json={"candidates": [None], "content": "not-a-list"}),
+        lambda: httpx.Response(200, json={"candidates": [{"content": None}], "content": [None]}),
+        lambda: httpx.Response(200, json={
+            "candidates": [{"content": {"parts": [{"text": None}]}}],
+            "content": [{"type": "image", "text": "ignored"}, {"type": "text", "text": None}],
+        }),
+    ],
+)
+def test_unexpected_200_provider_bodies_return_clean_502(monkeypatch, provider, response_factory):
+    from app.vision import transcriber as tr_mod
+    real_client = httpx.Client
+    main._hits.clear()
+    monkeypatch.setattr(main, "get_settings", lambda: settings(provider))
+    monkeypatch.setattr(
+        tr_mod.httpx, "Client",
+        lambda *a, **kw: real_client(transport=httpx.MockTransport(lambda req: response_factory())),
+    )
+    r = client.post("/api/transcribe", files=[("files", ("work.png", png(), "image/png"))])
+    assert r.status_code == 502
+    detail = r.json()["detail"]
+    assert "Traceback" not in detail and "g-key" not in detail and "a-key" not in detail
+    main._hits.clear()
+
+
+def test_normalise_transcription_malformed_types():
+    out = normalise_transcription(
+        {
+            "readable": True,
+            "task": None,
+            "question_text": None,
+            "question_math": 12345,
+            "notes": ["unexpected-list"],
+            "lines": "3x = 9",  # non-list must not iterate per character
+        },
+        "t",
+    )
+    assert out.readable is False and out.lines == []
+    assert out.task == "other" and out.question_text == "" and out.question_math == "" and out.notes == ""
+
+    out2 = normalise_transcription(
+        {
+            "readable": True,
+            "task": "SOLVE",
+            "lines": [
+                {"text": None, "confidence": 0.9},
+                {"text": "3x = 9", "confidence": True},
+                {"text": "x = 3", "confidence": float("nan")},
+                {"text": "x = ?", "confidence": float("inf")},
+            ],
+        },
+        "t",
+    )
+    assert out2.lines == [
+        {"text": "3x = 9", "confidence": 0.5, "crossed_out": False},
+        {"text": "x = 3", "confidence": 0.5, "crossed_out": False},
+        {"text": "x = ?", "confidence": 0.4, "crossed_out": False},
+    ]
+
+
+def test_transcribe_endpoint_does_not_block_event_loop(monkeypatch):
+    import asyncio
+    import threading
+    import time
+
+    from app.vision.transcriber import Transcription
+
+    main._hits.clear()
+    monkeypatch.setattr(main, "get_settings", lambda: settings("gemini"))
+    started = threading.Event()
+    release = threading.Event()
+    observed_threads: dict[str, int] = {}
+
+    def blocking_transcribe(images, s):
+        observed_threads["transcribe_tid"] = threading.get_ident()
+        started.set()
+        assert release.wait(timeout=5.0)
+        return Transcription(
+            readable=True,
+            task="solve",
+            question_text="Solve 3(x + 2) = 15",
+            question_math="3(x + 2) = 15",
+            lines=[{"text": "3x + 2 = 15", "confidence": 0.95, "crossed_out": False}],
+            source="ai:gemini/gemini-test",
+        )
+
+    monkeypatch.setattr(main, "transcribe", blocking_transcribe)
+
+    async def scenario():
+        observed_threads["loop_tid"] = threading.get_ident()
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://test") as ac:
+            transcribe_task = asyncio.create_task(
+                ac.post("/api/transcribe", files=[("files", ("work.png", png(), "image/png"))])
+            )
+            # Yield until blocking_transcribe is actively running inside the worker threadpool.
+            deadline = time.monotonic() + 2.0
+            while not started.is_set() and time.monotonic() < deadline:
+                await asyncio.sleep(0.01)
+            assert started.is_set()
+
+            t0 = time.monotonic()
+            health_res, sess_res = await asyncio.gather(
+                ac.get("/api/health"),
+                ac.post("/api/sessions", json={
+                    "question": "3(x + 2) = 15",
+                    "task": "solve",
+                    "lines": [{"text": "3(x + 2) = 15"}, {"text": "3x + 2 = 15"}],
+                    "lang": "en",
+                    "source": "typed",
+                }),
+            )
+            concurrent_elapsed = time.monotonic() - t0
+            assert health_res.status_code == 200
+            assert sess_res.status_code == 200
+            assert concurrent_elapsed < 1.0  # completes immediately without waiting for release.set()
+            assert not transcribe_task.done()
+
+            release.set()
+            tr_res = await transcribe_task
+            assert tr_res.status_code == 200
+            assert tr_res.json()["question_math"] == "3(x + 2) = 15"
+
+    asyncio.run(scenario())
+    assert observed_threads["transcribe_tid"] != observed_threads["loop_tid"]
+    main._hits.clear()
+
+
+def test_transcribe_endpoint_concurrent_errors_preserve_http_contracts(monkeypatch):
+    import asyncio
+
+    main._hits.clear()
+    monkeypatch.setattr(main, "get_settings", lambda: settings("gemini"))
+
+    def fail_transcribe(images, s):
+        raise VisionError("Upstream failed cleanly")
+
+    monkeypatch.setattr(main, "transcribe", fail_transcribe)
+
+    async def run_concurrent_failures():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://test") as ac:
+            r_502, r_400 = await asyncio.gather(
+                ac.post("/api/transcribe", files=[("files", ("ok.png", png(), "image/png"))]),
+                ac.post("/api/transcribe", files=[("files", ("bad.txt", b"not-an-image", "text/plain"))]),
+            )
+            return r_502, r_400
+
+    r_502, r_400 = asyncio.run(run_concurrent_failures())
+    assert r_502.status_code == 502 and r_502.json()["detail"] == "Upstream failed cleanly"
+    assert r_400.status_code == 400
+    main._hits.clear()
+
+
+# -- QA hardening v2 regressions: strict booleans & metadata-only logging -----
+
+
+@pytest.mark.parametrize(
+    "readable_val,lines,expected",
+    [
+        (True, [{"text": "3x = 9", "confidence": 0.9}], True),
+        (True, [], False),
+        (False, [{"text": "3x = 9", "confidence": 0.9}], False),
+        ("false", [{"text": "3x = 9", "confidence": 0.9}], False),
+        ("true", [{"text": "3x = 9", "confidence": 0.9}], False),
+        (1, [{"text": "3x = 9", "confidence": 0.9}], False),
+        (0, [{"text": "3x = 9", "confidence": 0.9}], False),
+        (None, [{"text": "3x = 9", "confidence": 0.9}], False),
+        (["true"], [{"text": "3x = 9", "confidence": 0.9}], False),
+    ],
+)
+def test_normalise_transcription_strict_readable_boolean(readable_val, lines, expected):
+    out = normalise_transcription(
+        {"readable": readable_val, "task": "solve", "question_math": "3x = 9", "lines": lines},
+        "t",
+    )
+    assert out.readable is expected
+
+
+def test_normalise_transcription_missing_readable_fails_closed():
+    out = normalise_transcription(
+        {"task": "solve", "question_math": "3x = 9", "lines": [{"text": "3x = 9", "confidence": 0.9}]},
+        "t",
+    )
+    assert out.readable is False
+
+
+@pytest.mark.parametrize(
+    "crossed_val,expected",
+    [
+        (True, True),
+        (False, False),
+        ("false", False),
+        ("true", False),
+        (1, False),
+        (None, False),
+    ],
+)
+def test_normalise_transcription_strict_crossed_out_boolean(crossed_val, expected):
+    out = normalise_transcription(
+        {"readable": True, "lines": [{"text": "3x + 2 = 15", "confidence": 0.9, "crossed_out": crossed_val}]},
+        "t",
+    )
+    assert out.lines[0]["crossed_out"] is expected
+
+
+def test_malformed_crossed_out_cannot_suppress_unreadable_line():
+    out = normalise_transcription(
+        {
+            "readable": True,
+            "task": "solve",
+            "question_math": "3(x + 2) = 15",
+            "lines": [
+                {"text": "3(x + 2) = 15", "confidence": 0.98, "crossed_out": False},
+                {"text": "3x + ? = 15", "confidence": 0.95, "crossed_out": "true"},
+                {"text": "3x = 13", "confidence": 0.95},
+            ],
+        },
+        "t",
+    )
+    assert out.readable is True
+    assert out.lines[1]["text"] == "3x + ? = 15"
+    assert out.lines[1]["confidence"] == 0.4  # '?' confidence reduction preserved
+    assert out.lines[1]["crossed_out"] is False  # invalid string never suppresses line
+    assert out.lines[2]["crossed_out"] is False  # missing boolean defaults False
+
+    main._hits.clear()
+    r = client.post(
+        "/api/sessions",
+        json={"question": out.question_math, "task": out.task, "lines": out.lines, "lang": "en", "source": "ai"},
+    )
+    assert r.status_code == 422
+    assert r.json()["detail"]["lines"][0]["line"] == 2
+
+
+@pytest.mark.parametrize("bad_readable", ["false", "true", None, 1])
+def test_transcribe_endpoint_rejects_malformed_readable_boolean_with_422(monkeypatch, bad_readable):
+    from app.vision import transcriber as tr_mod
+
+    real_client = httpx.Client
+    main._hits.clear()
+    monkeypatch.setattr(main, "get_settings", lambda: settings("gemini"))
+    payload = {
+        "readable": bad_readable,
+        "task": "solve",
+        "question_text": "Solve 3x = 9",
+        "question_math": "3x = 9",
+        "lines": [{"text": "3x = 9", "confidence": 0.95, "crossed_out": False}],
+        "notes": "",
+    }
+    monkeypatch.setattr(
+        tr_mod.httpx,
+        "Client",
+        lambda *a, **kw: real_client(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps(payload)}]}}]})
+            )
+        ),
+    )
+    r = client.post("/api/transcribe", files=[("files", ("work.png", png(), "image/png"))])
+    assert r.status_code == 422
+    main._hits.clear()
+
+
+@pytest.mark.parametrize("provider", ["gemini", "anthropic"])
+def test_decode_provider_json_logs_only_safe_metadata(caplog, provider):
+    import logging
+
+    real_client = httpx.Client
+    img = prepare_image(png(), "p.png", 8)
+    caplog.set_level(logging.WARNING, logger="margin.vision")
+
+    # 1) HTTP 200 HTML response containing sensitive user/provider body content
+    html_body = "<html><body>SECRET_UPSTREAM_BODY_999 user=alice</body></html>"
+    caplog.clear()
+    with pytest.raises(VisionError):
+        transcribe(
+            [img],
+            settings(provider),
+            real_client(
+                transport=httpx.MockTransport(
+                    lambda req: httpx.Response(200, text=html_body, headers={"content-type": "text/html; charset=utf-8"})
+                )
+            ),
+        )
+    assert "status=200" in caplog.text and "content_type=text/html" in caplog.text
+    assert f"size={len(html_body.encode())}" in caplog.text
+    assert "SECRET_UPSTREAM_BODY_999" not in caplog.text and "user=alice" not in caplog.text
+    assert "g-key" not in caplog.text and "a-key" not in caplog.text
+
+    # 2) HTTP 200 unexpected JSON list containing sensitive upstream payload
+    list_body = json.dumps(["SECRET_LIST_ITEM_999"])
+    caplog.clear()
+    with pytest.raises(VisionError):
+        transcribe(
+            [img],
+            settings(provider),
+            real_client(
+                transport=httpx.MockTransport(
+                    lambda req: httpx.Response(200, text=list_body, headers={"content-type": "application/json"})
+                )
+            ),
+        )
+    assert "unexpected JSON type list" in caplog.text
+    assert "status=200" in caplog.text and "content_type=application/json" in caplog.text
+    assert f"size={len(list_body.encode())}" in caplog.text
+    assert "SECRET_LIST_ITEM_999" not in caplog.text
+    assert "g-key" not in caplog.text and "a-key" not in caplog.text
+
+
+# -- QA hardening v2.1 regressions: metadata-only non-200 error logging -------
+
+
+@pytest.mark.parametrize("provider", ["gemini", "anthropic"])
+@pytest.mark.parametrize("status", [401, 403, 404, 429, 500, 503])
+def test_provider_error_logs_only_safe_metadata(caplog, provider, status):
+    import logging
+
+    img = prepare_image(png(), "p.png", 8)
+    caplog.set_level(logging.WARNING, logger="margin.vision")
+    caplog.clear()
+    sensitive_body = json.dumps({
+        "error": {"message": "SENSITIVE_NON200_BODY_MARKER_777 student_work=3x+2=15"}
+    })
+
+    with pytest.raises(VisionError) as exc:
+        transcribe(
+            [img],
+            settings(provider),
+            httpx.Client(
+                transport=httpx.MockTransport(
+                    lambda req: httpx.Response(
+                        status,
+                        text=sensitive_body,
+                        headers={"content-type": "application/json; charset=utf-8"},
+                    )
+                )
+            ),
+        )
+
+    expected_provider = "Gemini" if provider == "gemini" else "Anthropic"
+    assert expected_provider in caplog.text
+    assert f"status={status}" in caplog.text
+    assert "content_type=application/json" in caplog.text
+    assert f"size={len(sensitive_body.encode())}" in caplog.text
+    assert "SENSITIVE_NON200_BODY_MARKER_777" not in caplog.text
+    assert "student_work" not in caplog.text
+    assert "SENSITIVE_NON200_BODY_MARKER_777" not in str(exc.value)
+    assert "g-key" not in caplog.text and "a-key" not in caplog.text
+
+
+def test_provider_error_sanitizes_unusual_content_type_header(caplog):
+    import logging
+
+    img = prepare_image(png(), "p.png", 8)
+    caplog.set_level(logging.WARNING, logger="margin.vision")
+    caplog.clear()
+    body = "RAW_BODY_LEAK_888"
+
+    with pytest.raises(VisionError):
+        transcribe(
+            [img],
+            settings("gemini"),
+            httpx.Client(
+                transport=httpx.MockTransport(
+                    lambda req: httpx.Response(
+                        502,
+                        text=body,
+                        headers={"content-type": "invalid header value; INJECTED_SECRET_HEADER"},
+                    )
+                )
+            ),
+        )
+
+    assert "status=502" in caplog.text
+    assert "content_type=unknown" in caplog.text
+    assert f"size={len(body.encode())}" in caplog.text
+    assert "RAW_BODY_LEAK_888" not in caplog.text
+    assert "INJECTED_SECRET_HEADER" not in caplog.text

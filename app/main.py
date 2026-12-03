@@ -26,6 +26,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from .config import get_settings
 from .demo.scenarios import SCENARIOS, get_scenario
@@ -142,11 +143,11 @@ async def transcribe_photos(request: Request, files: list[UploadFile] = File(...
     for f in files:
         data = await _read_limited(f, max_bytes)
         try:
-            prepared.append(prepare_image(data, f.filename or "photo", settings.max_upload_mb))
+            prepared.append(await run_in_threadpool(prepare_image, data, f.filename or "photo", settings.max_upload_mb))
         except UploadError as exc:
             raise HTTPException(400, str(exc)) from exc
     try:
-        result = transcribe(prepared, settings)
+        result = await run_in_threadpool(transcribe, prepared, settings)
     except VisionNotConfigured as exc:
         raise HTTPException(503, str(exc)) from exc
     except VisionError as exc:
