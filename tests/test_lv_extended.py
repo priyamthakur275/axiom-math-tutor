@@ -145,3 +145,11 @@ def test_provider_failure_exits_1_without_prompt(live, monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda prompt="": pytest.fail("must not prompt after failure"))
     assert live.main([SAMPLE]) == 1
     assert "FAILED" in capsys.readouterr().out
+
+
+# ---- A11Y-1: Teacher-view step table scrolls horizontally but was not keyboard-focusable
+# (axe-core "scrollable-region-focusable", serious) ------------------------------------------
+
+def test_teacher_table_scroll_region_is_keyboard_focusable():
+    js = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    assert '<div class="table-scroll" tabindex="0" role="region" aria-label=' in js
