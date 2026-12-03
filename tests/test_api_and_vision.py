@@ -169,19 +169,19 @@ def test_default_models_are_current(monkeypatch):
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
     monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
     s = get_settings()
-    assert s.gemini_model == "gemini-3.5-flash-lite" and s.anthropic_model == "claude-sonnet-5-5"
+    assert s.gemini_model == "gemini-3.5-flash-lite" and s.anthropic_model == "claude-sonnet-5"
 
 
 def test_model_env_overrides(monkeypatch):
     from app.config import get_settings
     monkeypatch.setenv("ANTHROPIC_API_KEY", "a-test-key")
     monkeypatch.setenv("VISION_PROVIDER", "anthropic")
-    monkeypatch.setenv("ANTHROPIC_MODEL", "claude-sonnet-5")
+    monkeypatch.setenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
     s = get_settings()
     assert s.provider == "anthropic"
-    assert s.anthropic_model == "claude-sonnet-5"
-    assert s.model == "claude-sonnet-5"
+    assert s.anthropic_model == "claude-sonnet-4-6"
+    assert s.model == "claude-sonnet-4-6"
     assert s.gemini_model == "gemini-3.5-flash-lite"
 
     seen: dict[str, str] = {}
@@ -192,11 +192,11 @@ def test_model_env_overrides(monkeypatch):
 
     img = prepare_image(png(), "p.png", 8)
     out = transcribe([img], s, httpx.Client(transport=httpx.MockTransport(handler)))
-    assert seen["model"] == "claude-sonnet-5"
-    assert out.source == "ai:anthropic/claude-sonnet-5"
+    assert seen["model"] == "claude-sonnet-4-6"
+    assert out.source == "ai:anthropic/claude-sonnet-4-6"
 
     monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
     monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash")
     s2 = get_settings()
     assert s2.gemini_model == "gemini-3.5-flash"
-    assert s2.anthropic_model == "claude-sonnet-5-5"
+    assert s2.anthropic_model == "claude-sonnet-5"
