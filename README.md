@@ -33,7 +33,7 @@ One sentence: **the AI reads, the mathematics judges, the tutor teaches.**
 - **Photo → editable transcription** using Gemini or Claude vision. The model copies mistakes exactly and reports a confidence score per line. Low-confidence lines are highlighted, and the student confirms or edits everything before any diagnosis. You can also type your working with no API key.
 - **Step-by-step verification**: each line is checked for equivalence with the previous one (same solution set for equations, symbolic equality for expressions). Any valid route is accepted, not just a model solution.
 - **Error localisation**: finds the *first* invalid step, and tells apart later lines that just *follow from* the mistake ("fix this one line and the rest fixes itself") from a *second, independent* mistake.
-- **Misconception diagnosis** (17 named error types, plus *unclassified*): sign change across `=`, minus sign not distributed, only the first term multiplied, `(a+b)² = a²+b²`, adding fractions top+top/bottom+bottom, exponent rules, operating on one side only, opposite operations on the two sides, wrong cross-multiplication, **dividing by a variable and losing a root**, missing `±`, dropped/extra roots, answers that make a denominator zero, arithmetic slips. Each is labelled *careless* vs *conceptual*.
+- **Misconception diagnosis** (18 named error types, plus *unclassified*): sign change across `=`, minus sign not distributed, only the first term multiplied, dividing only some terms (`2x + 4 = 10` → `x + 4 = 5`), `(a+b)² = a²+b²`, adding fractions top+top/bottom+bottom, exponent rules, operating on one side only, opposite operations on the two sides, wrong cross-multiplication, **dividing by a variable and losing a root**, missing `±`, dropped/extra roots, answers that make a denominator zero, arithmetic slips. Each is labelled *careless* vs *conceptual*.
 - **Adaptive hint ladder** (bounded state machine, see below), with checkable probe questions (choices or exact maths answers) and visuals (balance scale, area model for `(a+b)²`, number substitution).
 - **Understanding check**: a fresh question on the same idea. It is a *transfer* question for students who fixed the mistake quickly and a *near* question with a rule reminder for students who struggled. If the student gives the answer the same misconception would produce, the tutor says exactly that.
 - **English and Hindi (हिंदी)** tutoring. Switching language takes effect from the next tutor message.
@@ -113,7 +113,7 @@ Without a key, the header shows *"Photo reading off"*. Uploading then explains t
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                         # 490 tests
+pytest                         # 520 tests
 ruff check app tests scripts
 mypy app
 ```
@@ -130,7 +130,7 @@ VISION_PROVIDER=anthropic python scripts/live_vision_check.py samples/synthetic-
 
 Sample images are in `samples/` (bracket error, fractions, crossed-out line, unreadable line).
 
-The tests cover parsing, 17 named error types (plus "unclassified") across linear equations, quadratics, rational equations, identities, fractions and exponents; valid alternative routes; carried-forward vs independent second errors; incomplete work; unreadable and low-confidence lines; the full Scenario A and B flows; repeated-error escalation; bounded handoff; a guarantee that hints don't reveal the final answer; wrong corrections never being accepted; an answer-key check for every understanding-check generator (each expected answer is re-verified by the engine); upload validation; missing credentials (503); vision API failure (502); both vision providers' request/response contracts via a mocked HTTP transport; and an adversarial and security suite (code-injection payloads, power towers, decompression bombs, oversized uploads, EXIF rotation, rate limits, session expiry, answer-key redaction). See [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) for what was found and fixed.
+The tests cover parsing, 18 named error types (plus "unclassified") across linear equations, quadratics, rational equations, identities, fractions and exponents; valid alternative routes; carried-forward vs independent second errors; incomplete work; unreadable and low-confidence lines; the full Scenario A and B flows; repeated-error escalation; bounded handoff; a guarantee that hints don't reveal the final answer; wrong corrections never being accepted; an answer-key check for every understanding-check generator (each expected answer is re-verified by the engine); upload validation; missing credentials (503); vision API failure (502); both vision providers' request/response contracts via a mocked HTTP transport; and an adversarial and security suite (code-injection payloads, power towers, decompression bombs, oversized uploads, EXIF rotation, rate limits, session expiry, answer-key redaction). See [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) for what was found and fixed.
 
 ## Demo
 
@@ -161,7 +161,7 @@ Full clip: [docs/media/live-handwriting.mp4](docs/media/live-handwriting.mp4). T
 
 ## Changelog
 
-- **Since v1.0.0:** live Gemini validation on real handwriting (including the owner's own phone photo), safer review screen (answer-revealing model notes removed, AI-crossed lines must be confirmed), automatic retry on temporary vision-API errors, and parsing fixes found on real photos (mixed numbers like `2 6/11`, labels like `Q1.`, `c)`, `Sol:`). 490 tests.
+- **Since v1.0.0:** live Gemini validation on real handwriting (including the owner's own phone photo), safer review screen (answer-revealing model notes removed, AI-crossed lines must be confirmed), automatic retry on temporary vision-API errors, and parsing fixes found on real photos (mixed numbers like `2 6/11`, labels like `Q1.`, `c)`, `Sol:`), and a new named mistake: dividing only some terms of a side. 520 tests.
 - **v1.0.0:** first submission. Full history: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Known limitations
@@ -171,7 +171,6 @@ Full clip: [docs/media/live-handwriting.mp4](docs/media/live-handwriting.mp4). T
 - Equivalent solution sets prove each line is *true*, not that the *method* was sound (jumping straight to `x = 8` is accepted). The understanding check is what tests the method.
 - The misconception library is finite. Unmatched invalid steps are reported as *unclassified* with a generic (but still non-revealing) ladder.
 - When a student moves a term across `=` without changing its sign **and** combines it in the same line (`4x - 8 = 12` → `4x = 4`), the moved term is no longer visible, so AXIOM reports the sign misconception with *medium* confidence and keeps "arithmetic slip" as the recorded alternative.
-- Dividing only the first term of a side (`2x + 4 = 10` → `x + 4 = 5`) is not yet its own misconception; it is reported as an arithmetic slip.
 - Free-text explanations are not graded (no LLM judges reasoning). The tutor asks the student to show it in maths.
 - Sessions live in memory (single-instance prototype). A restart clears them.
 - Hindi strings were written for this prototype and have not been reviewed by a native-speaking teacher.

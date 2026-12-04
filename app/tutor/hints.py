@@ -390,6 +390,36 @@ def _inverse(ev: dict, c: dict) -> list[Hint]:
     ]
 
 
+def _partial_division(ev: dict, c: dict) -> list[Hint]:
+    L = c["lang"]
+    k = line_name(c["k"], L)
+    n, kept = ev["k"], ev["kept_tex"]
+    side = side_name(ev["side"], L)
+    return [
+        Hint(1, "point", tr(L,
+             f"In **{k}** you divided by ${n}$. Did **every** term on the {side} get divided by ${n}$?",
+             f"**{k}** में आपने ${n}$ से भाग दिया। क्या {side} के **हर** पद को ${n}$ से भाग मिला?"),
+             _choice([tr(L, "Yes, every term", "हाँ, हर पद को"),
+                      tr(L, f"No, ${kept}$ was not divided", f"नहीं, ${kept}$ को भाग नहीं दिया")], 1)),
+        Hint(2, "probe", tr(L,
+             f"Right. What is ${kept} \\div {n}$?",
+             f"सही। ${kept} \\div {n}$ कितना है?"),
+             _math(ev["kept_div"])),
+        Hint(3, "concept", tr(L,
+             "Dividing a side by a number means dividing **every term** on it, not just the one with the unknown. "
+             "$6y + 9 = 15$: divide by 3 → $2y + 3 = 5$ (not $2y + 9 = 5$). "
+             "In $4y + 8 = 20$, what does the $8$ become after dividing by 4?",
+             "किसी पक्ष को किसी संख्या से भाग देने का मतलब है उसके **हर पद** को भाग देना, सिर्फ़ अज्ञात वाले पद को नहीं। "
+             "$6y + 9 = 15$: 3 से भाग → $2y + 3 = 5$ ($2y + 9 = 5$ नहीं)। "
+             "$4y + 8 = 20$ में 4 से भाग देने पर $8$ क्या बनता है?"),
+             _math("2"),
+             {"type": "balance", "left": "6y + 9", "right": "15", "op": "÷3",
+              "caption": tr(L, "Divide everything in both pans by 3.", "दोनों पलड़ों की हर चीज़ को 3 से भाग दीजिए।")}),
+        Hint(4, "scaffold", tr(L, f"Fill in the box: ${ev['blank_tex']}$", f"डिब्बा भरिए: ${ev['blank_tex']}$"),
+             _math(ev["blank_expected"])),
+    ]
+
+
 def _cross(ev: dict, c: dict) -> list[Hint]:
     L = c["lang"]
     k = line_name(c["k"], L)
@@ -580,6 +610,7 @@ LADDERS = {
     "power_of_power": lambda e, c: _exponents(e, c, True),
     "one_side_only": _one_side,
     "inverse_operation": _inverse,
+    "partial_division": _partial_division,
     "cross_multiplication": _cross,
     "divide_by_variable": _divide_by_variable,
     "missing_plus_minus": _plus_minus,

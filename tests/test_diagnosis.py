@@ -19,6 +19,10 @@ def run(q, task, lines, conf=None):
     ("2x = 16", "solve", ["x = 32"], 1, "inverse_operation"),
     ("x/3 = 4", "solve", ["x = 4"], 1, "one_side_only"),
     ("x/3 = 4/5", "solve", ["4x = 15"], 1, "cross_multiplication"),
+    ("2x + 4 = 10", "solve", ["x + 4 = 5", "x = 1"], 1, "partial_division"),
+    ("3x - 6 = 12", "solve", ["x - 6 = 4", "x = 10"], 1, "partial_division"),
+    ("2x + 4 = 10", "solve", ["2x + 2 = 5"], 1, "partial_division"),
+    ("12 = 4x + 8", "solve", ["3 = x + 8", "x = -5"], 1, "partial_division"),
     # quadratics
     ("x^2 = 5x", "solve", ["x = 5"], 1, "divide_by_variable"),
     ("x(x - 2) = 3(x - 2)", "solve", ["x = 3"], 1, "divide_by_variable"),

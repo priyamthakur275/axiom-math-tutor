@@ -49,6 +49,7 @@ ERROR_CATEGORY = {
     "power_of_power": "conceptual",
     "one_side_only": "conceptual",
     "inverse_operation": "conceptual",
+    "partial_division": "conceptual",
     "cross_multiplication": "conceptual",
     "divide_by_variable": "conceptual",
     "missing_plus_minus": "conceptual",
@@ -335,6 +336,48 @@ def _inverse_operation(prev: ParsedLine, curr: ParsedLine, var: sp.Symbol) -> Er
     return None
 
 
+def _partial_division(prev: ParsedLine, curr: ParsedLine, var: sp.Symbol) -> ErrorFinding | None:
+    """One side divided by k, but on the other side only *some* terms were divided.
+
+    e.g. 2x + 4 = 10 -> x + 4 = 5 : the right side was halved, but only 2x on the left.
+    Evidence: dividing exactly that subset of terms by k reproduces the student's line.
+    """
+    pl, pr = evaluate(prev.lhs), evaluate(prev.rhs)  # type: ignore[arg-type]
+    cl, cr = evaluate(curr.lhs), evaluate(curr.rhs)  # type: ignore[arg-type]
+    for side, p_part, c_part, p_full, c_full in (("lhs", pl, cl, pr, cr), ("rhs", pr, cr, pl, cl)):
+        if p_full == 0:
+            continue
+        ratio = sp.simplify(c_full / p_full)
+        if not (ratio.is_Rational and ratio != 0 and abs(ratio) < 1 and (1 / ratio).is_Integer):
+            continue
+        k = sp.Integer(1 / ratio)
+        terms = list(sp.Add.make_args(sp.expand(p_part)))
+        if not 2 <= len(terms) <= 6:
+            continue
+        for mask in range(1, 2 ** len(terms) - 1):  # non-empty, proper subsets
+            divided = [t for i, t in enumerate(terms) if mask >> i & 1]
+            kept = [t for i, t in enumerate(terms) if not mask >> i & 1]
+            if sp.simplify(sum(t / k for t in divided) + sum(kept) - c_part) != 0:
+                continue
+            kept_sum = sp.Add(*kept)
+            kept_div = sp.simplify(kept_sum / k)
+            good_part = sp.expand(p_part / k)
+            rest = sp.expand(good_part - kept_div)
+            sign, box_val = ("-", -kept_div) if kept_div.could_extract_minus_sign() else ("+", kept_div)
+            box = rf"{sp.latex(rest)} {sign} \square" if rest != 0 else r"\square"
+            other = sp.latex(sp.expand(c_full))
+            if side == "lhs":
+                fixed, blank = f"{sp.latex(good_part)} = {other}", f"{box} = {other}"
+            else:
+                fixed, blank = f"{other} = {sp.latex(good_part)}", f"{other} = {box}"
+            return ErrorFinding(-1, "partial_division", "conceptual", "high", {
+                "side": side, "k": sp.latex(k), "kept_tex": sp.latex(kept_sum),
+                "kept_div": str(kept_div), "fixed_tex": fixed, "blank_tex": blank,
+                "blank_expected": str(box_val),
+            })
+    return None
+
+
 def _domain_violation(prev: ParsedLine, curr: ParsedLine, var: sp.Symbol) -> ErrorFinding | None:
     """A new 'solution' makes a denominator of the previous line zero."""
     try:
@@ -550,7 +593,7 @@ def classify_step(prev: ParsedLine, curr: ParsedLine, mode: str, var: sp.Symbol 
     if not findings and mode == "solve" and var is not None and prev.kind == "equation":
         checks = [_domain_violation, _cross_multiplication, _divide_by_variable]
         if curr.kind == "equation":
-            checks += [_inverse_operation, _one_sided]
+            checks += [_inverse_operation, _one_sided, _partial_division]
         for check in checks:
             f = check(prev, curr, var)
             if f:

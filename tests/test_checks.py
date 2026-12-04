@@ -8,7 +8,7 @@ from app.tutor.checks import grade, make_check
 TYPES = ["transposition_sign", "sign_slip", "arithmetic_slip", "invalid_step", "gained_solution",
          "negative_distribution", "distribution_first_term_only", "square_of_sum", "fraction_addition",
          "exponent_product", "power_of_power", "one_side_only", "inverse_operation", "cross_multiplication",
-         "divide_by_variable", "missing_plus_minus", "lost_solution"]
+         "divide_by_variable", "missing_plus_minus", "lost_solution", "partial_division"]
 
 
 def _as_line(check, answer):

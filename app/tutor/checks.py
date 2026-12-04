@@ -159,6 +159,17 @@ def _make_check(error_type: str, difficulty: str, lang: str, seed: int) -> Check
                      tr(L, f"Divide **both** sides by ${a}$ — don't multiply one of them.",
                         f"**दोनों** पक्षों को ${a}$ से भाग दीजिए — किसी एक को गुणा मत कीजिए।"))
 
+    if error_type == "partial_division":
+        a, b = rng.randint(2, 5), rng.randint(1, 4)
+        ans = b + rng.randint(1, 6)
+        if difficulty == "transfer":  # a y - a b = a c  ->  y = c + b
+            q, expected, trap = f"{a}y - {a * b} = {a * ans}", ans + b, ans + a * b
+        else:  # a y + a b = a c  ->  y = c - b
+            q, expected, trap = f"{a}y + {a * b} = {a * ans}", ans - b, ans - a * b
+        return Check(tr(L, f"Solve for $y$: ${q}$", f"$y$ ज्ञात कीजिए: ${q}$"), "solve", str(expected), str(trap),
+                     tr(L, f"Divide **every** term by ${a}$, including ${a * b}$.",
+                        f"**हर** पद को ${a}$ से भाग दीजिए, ${a * b}$ को भी।"))
+
     if error_type == "cross_multiplication":
         a, b = rng.choice([(3, 2), (4, 3), (6, 4), (5, 2)])
         c = b * rng.randint(2, 4)
