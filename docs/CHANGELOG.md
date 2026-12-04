@@ -2,7 +2,8 @@
 
 Newest first. Live-testing details for each change are in [LIVE_VALIDATION.md](LIVE_VALIDATION.md).
 
-- **Latest on `main`:** when a sign slip and partial division both explain a step (`3x + 6 = 12` → `3x + 2 = 4`), both are recorded and confidence drops to medium. 521 tests.
+- **Latest on `main`:** "Practise this mistake": a 3-question drill on the same trap after each lesson (no answers sent before submission, EN/HI). 532 tests.
+- **Before that:** when a sign slip and partial division both explain a step (`3x + 6 = 12` → `3x + 2 = 4`), both are recorded and confidence drops to medium. 521 tests.
 - **Before that:** new named misconception `partial_division` (dividing only some terms of a side, e.g. `2x + 4 = 10` → `x + 4 = 5`), with evidence, an EN/HI hint ladder and an understanding check with a trap answer; previously reported as an arithmetic slip. 520 tests.
 - **Before that:** `_LEADING_NOISE` also strips question/instruction prefixes (`Q1.`, `Q)`, `Q:`, `Solve:`, `Simplify:`, `Evaluate:`, `Factorise:`) without disturbing variables like `q`, and doc/requirement consistency polish. **490 tests**.
 - **Previously on `main` (`c0860f9`):** item-label stripping no longer removes bracketed variables, so `(x) + 3 = 7` keeps its `(x)` (labels are `a`–`w` only). 482 tests.

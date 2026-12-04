@@ -36,6 +36,7 @@ One sentence: **the AI reads, the mathematics judges, the tutor teaches.**
 - **Misconception diagnosis** (18 named error types, plus *unclassified*): sign change across `=`, minus sign not distributed, only the first term multiplied, dividing only some terms (`2x + 4 = 10` → `x + 4 = 5`), `(a+b)² = a²+b²`, adding fractions top+top/bottom+bottom, exponent rules, operating on one side only, opposite operations on the two sides, wrong cross-multiplication, **dividing by a variable and losing a root**, missing `±`, dropped/extra roots, answers that make a denominator zero, arithmetic slips. Each is labelled *careless* vs *conceptual*.
 - **Adaptive hint ladder** (bounded state machine, see below), with checkable probe questions (choices or exact maths answers) and visuals (balance scale, area model for `(a+b)²`, number substitution).
 - **Understanding check**: a fresh question on the same idea. It is a *transfer* question for students who fixed the mistake quickly and a *near* question with a rule reminder for students who struggled. If the student gives the answer the same misconception would produce, the tutor says exactly that.
+- **Practise this mistake**: after a lesson, three fresh questions on the same trap (alternating similar and twisted versions), graded by the engine, with a score at the end. Answers are never sent to the browser before the student submits.
 - **English and Hindi (हिंदी)** tutoring. Switching language takes effect from the next tutor message.
 - **Teacher view**: the full step table, the error classification with its evidence, learner signals and the strategy log. Useful for the Stage 2 walkthrough.
 - Responsive (mobile works), keyboard accessible, KaTeX maths rendering, no build step.
@@ -113,7 +114,7 @@ Without a key, the header shows *"Photo reading off"*. Uploading then explains t
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                         # 521 tests
+pytest                         # 532 tests
 ruff check app tests scripts
 mypy app
 ```
@@ -161,7 +162,7 @@ Full clip: [docs/media/live-handwriting.mp4](docs/media/live-handwriting.mp4). T
 
 ## Changelog
 
-- **Since v1.0.0:** live Gemini validation on real handwriting (including the owner's own phone photo), safer review screen (answer-revealing model notes removed, AI-crossed lines must be confirmed), automatic retry on temporary vision-API errors, and parsing fixes found on real photos (mixed numbers like `2 6/11`, labels like `Q1.`, `c)`, `Sol:`), and a new named mistake: dividing only some terms of a side. 521 tests.
+- **Since v1.0.0:** live Gemini validation on real handwriting (including the owner's own phone photo), safer review screen (answer-revealing model notes removed, AI-crossed lines must be confirmed), automatic retry on temporary vision-API errors, and parsing fixes found on real photos (mixed numbers like `2 6/11`, labels like `Q1.`, `c)`, `Sol:`), and a new named mistake: dividing only some terms of a side, and a 3-question "Practise this mistake" drill after each lesson. 532 tests.
 - **v1.0.0:** first submission. Full history: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Known limitations
