@@ -3,9 +3,9 @@
 **AXIOM** is an AI maths tutor for Class 10. A student uploads a photo of a question and their handwritten attempt. AXIOM reads the working, checks **every step** exactly, circles the **first line where the reasoning broke**, and then helps the student repair that line themselves. It does not print the solution.
 
 > **Demo video:** [Watch / download narrated walkthrough (`axiom-demo.mp4`, 2:24)](https://github.com/priyamthakur275/axiom-math-tutor/releases/download/v1.0.0/axiom-demo.mp4)
-> **Live demo:** https://axiom-math-tutor.onrender.com (free hosting: the first visit after a quiet spell can take about a minute to wake up. The three demos and typed working run fully; photo reading is off on the public link so no API key is exposed. Run locally with a key to try photos.)
+> **Live demo:** https://axiom-math-tutor.onrender.com (free hosting, so the first visit may take about a minute to wake up). The demos and typed working run fully. Photo reading is off on the public link to keep the API key private: see it working live in the [handwriting clip](#live-handwriting-reading) below, or run locally with a key.
 > **GitHub repository:** https://github.com/priyamthakur275/axiom-math-tutor (runs locally in 2 minutes)
-> **Documentation:** [Architecture](docs/ARCHITECTURE.md) · [Requirements & QA](docs/REQUIREMENTS.md) · [Live Gemini validation](docs/LIVE_VALIDATION.md)
+> **Documentation:** [Architecture](docs/ARCHITECTURE.md) · [Requirements & QA](docs/REQUIREMENTS.md) · [Live Gemini validation](docs/LIVE_VALIDATION.md) · [Change history](docs/CHANGELOG.md)
 
 ![Scenario B: the tutor circles the broken line and adapts](docs/screenshots/scenario-b-arjun.png)
 
@@ -33,7 +33,7 @@ One sentence: **the AI reads, the mathematics judges, the tutor teaches.**
 - **Photo → editable transcription** using Gemini or Claude vision. The model copies mistakes exactly and reports a confidence score per line. Low-confidence lines are highlighted, and the student confirms or edits everything before any diagnosis. You can also type your working with no API key.
 - **Step-by-step verification**: each line is checked for equivalence with the previous one (same solution set for equations, symbolic equality for expressions). Any valid route is accepted, not just a model solution.
 - **Error localisation**: finds the *first* invalid step, and tells apart later lines that just *follow from* the mistake ("fix this one line and the rest fixes itself") from a *second, independent* mistake.
-- **Misconception diagnosis** (18 error types): sign change across `=`, minus sign not distributed, only the first term multiplied, `(a+b)² = a²+b²`, adding fractions top+top/bottom+bottom, exponent rules, operating on one side only, opposite operations on the two sides, wrong cross-multiplication, **dividing by a variable and losing a root**, missing `±`, dropped/extra roots, answers that make a denominator zero, arithmetic slips. Each is labelled *careless* vs *conceptual*.
+- **Misconception diagnosis** (17 named error types, plus *unclassified*): sign change across `=`, minus sign not distributed, only the first term multiplied, `(a+b)² = a²+b²`, adding fractions top+top/bottom+bottom, exponent rules, operating on one side only, opposite operations on the two sides, wrong cross-multiplication, **dividing by a variable and losing a root**, missing `±`, dropped/extra roots, answers that make a denominator zero, arithmetic slips. Each is labelled *careless* vs *conceptual*.
 - **Adaptive hint ladder** (bounded state machine, see below), with checkable probe questions (choices or exact maths answers) and visuals (balance scale, area model for `(a+b)²`, number substitution).
 - **Understanding check**: a fresh question on the same idea. It is a *transfer* question for students who fixed the mistake quickly and a *near* question with a rule reminder for students who struggled. If the student gives the answer the same misconception would produce, the tutor says exactly that.
 - **English and Hindi (हिंदी)** tutoring. Switching language takes effect from the next tutor message.
@@ -104,7 +104,7 @@ Open http://localhost:8000.
 |---|---|
 | `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` | Enables photo reading. One is enough. |
 | `VISION_PROVIDER` | `auto` (default), `gemini` or `anthropic` |
-| `GEMINI_MODEL` / `ANTHROPIC_MODEL` | Model IDs. Defaults: `gemini-3.5-flash-lite` (Google's current stable Flash-Lite; `gemini-2.5-flash` is now limited to existing users) and `claude-sonnet-5-5` (latest active Sonnet model; `claude-sonnet-5` legacy active also works via override) |
+| `GEMINI_MODEL` / `ANTHROPIC_MODEL` | Model IDs. Defaults: `gemini-3.5-flash-lite` and `claude-sonnet-5-5` |
 | `MAX_UPLOAD_MB`, `VISION_TIMEOUT_SECONDS` | Limits |
 
 Without a key, the header shows *"Photo reading off"*. Uploading then explains this and opens the typing screen. The demos and the whole diagnosis/tutoring pipeline still work, because they don't need an AI model.
@@ -120,21 +120,15 @@ mypy app
 
 ### Live Vision API checks
 
-`pytest` never calls a real API (provider tests use a mocked HTTP transport). Separately, **real Google Gemini (`gemini-3.5-flash-lite`) requests have succeeded across all four synthetic fixtures below AND across all eight genuine web-sourced handwriting sources (`A01`–`A08` private QA corpus: 12 live requests, `0` failures)** as well as **post-fix unmocked live Chrome browser E2E flows** on genuine handwritten notebook photographs (`A06` real sign-drop & mixed-fraction error + `A03` real crossed-out scribble safeguard, seen in the earlier run). An independent re-check of the logs also flagged one likely misread minus sign (`A04_p6`) that the student review screen is designed to catch; details for all synthetic, web-sourced and camera runs are in [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md). **The owner's own phone photo of `Solve 3(x + 2) = 15` has also passed live:** Gemini read every line as written, AXIOM found the line 1 bracket mistake, and the browser run reached `DONE` with no edits needed. Live Anthropic testing was deliberately skipped (no paid Anthropic credits); that provider is covered by mocked tests only. With a key configured via `.env` or environment variable, validate across a handwritten photo or the 4 synthetic pages in `samples/` with one command:
+`pytest` never calls a real API; provider tests use a mocked HTTP transport. Separately, **real Gemini (`gemini-3.5-flash-lite`) calls have been run** on the 4 synthetic samples, on 8 real handwriting photos from the web, and on the owner's own phone photo, including full browser runs with no mocking. Results, including the misreads found, are in [docs/LIVE_VALIDATION.md](docs/LIVE_VALIDATION.md). Anthropic is covered by mocked tests only. To run a live check yourself with a key in `.env`:
 
 ```bash
-# Google Gemini (default: gemini-3.5-flash-lite)
 VISION_PROVIDER=gemini python scripts/live_vision_check.py samples/synthetic-distribution-error.png
 
-# Anthropic Claude (default: claude-sonnet-5-5; override with ANTHROPIC_MODEL=claude-sonnet-5 if desired)
 VISION_PROVIDER=anthropic python scripts/live_vision_check.py samples/synthetic-fractions-multistep.png
 ```
 
-Included sample fixtures in `samples/`:
-- `synthetic-distribution-error.png` — distribution bracket error
-- `synthetic-fractions-multistep.png` — fractions and multi-step working
-- `synthetic-crossed-out-correction.png` — crossed-out line followed by revised working
-- `synthetic-unreadable-line.png` — smudged/unclear line for low-confidence & `?` handling
+Sample images are in `samples/` (bracket error, fractions, crossed-out line, unreadable line).
 
 The tests cover parsing, 17 named error types (plus "unclassified") across linear equations, quadratics, rational equations, identities, fractions and exponents; valid alternative routes; carried-forward vs independent second errors; incomplete work; unreadable and low-confidence lines; the full Scenario A and B flows; repeated-error escalation; bounded handoff; a guarantee that hints don't reveal the final answer; wrong corrections never being accepted; an answer-key check for every understanding-check generator (each expected answer is re-verified by the engine); upload validation; missing credentials (503); vision API failure (502); both vision providers' request/response contracts via a mocked HTTP transport; and an adversarial and security suite (code-injection payloads, power towers, decompression bombs, oversized uploads, EXIF rotation, rate limits, session expiry, answer-key redaction). See [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) for what was found and fixed.
 
@@ -147,7 +141,9 @@ On the home page, under **Try a demonstration**:
 
 These are **seeded, pre-transcribed** attempts, labelled as demos in the UI, so they are reproducible and need no API key. Everything after transcription (diagnosis, hints, checking each reply) runs live through the engine. A **demo script** button sends the next scripted student reply, and you can type anything else instead. Full recording plan: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
-### Live handwriting reading (real phone photo, real Gemini call, no mocking)
+### Live handwriting reading
+
+A real phone photo, a real Gemini call, no mocking.
 
 ![AXIOM reading the owner's handwritten working live and circling line 1](docs/media/live-handwriting.gif)
 
@@ -165,18 +161,13 @@ Full clip: [docs/media/live-handwriting.mp4](docs/media/live-handwriting.mp4). T
 
 ## Changelog
 
-- **Latest on `main`:** `_LEADING_NOISE` also strips question/instruction prefixes (`Q1.`, `Q)`, `Q:`, `Solve:`, `Simplify:`, `Evaluate:`, `Factorise:`) without disturbing variables like `q`, and doc/requirement consistency polish. **490 tests**.
-- **Previously on `main` (`c0860f9`):** item-label stripping no longer removes bracketed variables, so `(x) + 3 = 7` keeps its `(x)` (labels are `a`–`w` only). 482 tests.
-- **Previously (after `ef8f6a5`):** Validated live Google Gemini (`gemini-3.5-flash-lite`) against 8 genuine web-sourced handwriting sources (`A01`–`A08` private QA corpus; **web photos kept out of public repo/ZIPs**). Fixed real-world mixed-fraction parsing (`2 6/11`, `-2 6/11`, `1 1/15` parsed as `2 + 6/11` rather than `2 * 6/11`), stripped unparenthesized exercise/solution prefixes (`c)`, `Sol.`, `Sol:-`), and refined the mixed-fraction / label transcription prompt — verified by post-fix live Chrome E2E on genuine handwritten algebra (`476 tests`).
-- **Previously merged (`5772941` / `ef8f6a5`):** Added bounded exponential-backoff retry (`0.4s`, `0.8s`, max 2 retries) for transient upstream `502`/`503`/`504` gateway errors (never retrying `429`/`401`/`403`/`404`/`500` or wasting quota); re-verified all 4 synthetic fixtures + unmocked live Gemini browser flows (459 tests).
-- **Previously on `main` (after v1.0.0):** Live-Gemini review safeguards: sanitised transcription `notes` and updated prompt to block mistake/answer leaks (`_sanitise_notes`), and highlighted AI-marked `crossed_out` lines with an untick confirmation notice in the Review UI (plus updated prompt for smudged vs crossed-out handwriting). 451 tests.
-- **Previously merged after v1.0.0:** QA hardening v2.1 (strict provider-response validation, metadata-only error logging, equation repairs accepted during probes, non-blocking transcription); **LV-1** fix: a term moved across `=` without changing sign and combined in the same step is no longer misreported as an arithmetic slip with the hint "your method is right"; **LV-2** fix: `scripts/live_vision_check.py` no longer crashes without a terminal after a successful live call; Teacher-view step table is keyboard-focusable (axe). 438 tests. Live photo transcription was unverified at that point (see below).
-- **v1.0.0:** first submission.
+- **Since v1.0.0:** live Gemini validation on real handwriting (including the owner's own phone photo), safer review screen (answer-revealing model notes removed, AI-crossed lines must be confirmed), automatic retry on temporary vision-API errors, and parsing fixes found on real photos (mixed numbers like `2 6/11`, labels like `Q1.`, `c)`, `Sol:`). 490 tests.
+- **v1.0.0:** first submission. Full history: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Known limitations
 
 - Supports **one-variable** equations (linear, quadratic, simple rational) and expressions (expansion, identities, fractions, exponents). Pairs of linear equations, inequalities, trigonometry, geometry and word problems are not diagnosed. The app says so instead of guessing.
-- Handwriting accuracy depends on the vision model. On one real web photo (`A04_p6`), Gemini most likely misread a minus sign, which would make correct work look wrong unless the student fixes it on the review screen. Live Gemini calls have succeeded on all 4 synthetic fixtures, on genuine web-sourced community/school handwriting photos (`A01`–`A08` private QA corpus, including real mixed-fraction mistakes and scribbled cross-outs in Chrome E2E), and on the owner's own phone-camera photo of `Solve 3(x + 2) = 15` (all 4 handwritten lines read faithfully and diagnosed through to `DONE`); Anthropic is checked against mocked responses only. Across both synthetic and web photos, underline marks or large diagonal loops can occasionally invert `crossed_out`; the review screen highlights AI-crossed lines so the student must confirm them. The confirm-and-edit screen is the safeguard either way.
+- Handwriting reading depends on the vision model and is not perfect: on real photos, Gemini once misread a minus sign and sometimes read a slanted `/` as a bracket, and it can mistake a smudge for a crossed-out line. That's why the student confirms and edits every line, and confirms AI-crossed lines, before any diagnosis. Anthropic is tested with mocked responses only.
 - Equivalent solution sets prove each line is *true*, not that the *method* was sound (jumping straight to `x = 8` is accepted). The understanding check is what tests the method.
 - The misconception library is finite. Unmatched invalid steps are reported as *unclassified* with a generic (but still non-revealing) ladder.
 - When a student moves a term across `=` without changing its sign **and** combines it in the same line (`4x - 8 = 12` → `4x = 4`), the moved term is no longer visible, so AXIOM reports the sign misconception with *medium* confidence and keeps "arithmetic slip" as the recorded alternative.
