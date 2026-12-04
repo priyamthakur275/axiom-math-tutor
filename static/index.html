@@ -156,6 +156,40 @@
               <button type="button" class="pill script-next" id="script-next"></button>
             </div>
           </div>
+          <div class="post-actions" id="post-actions" hidden>
+            <button type="button" class="btn primary" id="practice-btn" hidden data-i18n="practiceBtn">Practise this mistake (3 questions)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRACTICE ----------------------------------------------------------->
+    <section id="view-practice" class="view" hidden>
+      <div class="card practice-card">
+        <div class="practice-head">
+          <span class="badge" id="practice-progress">1 / 3</span>
+          <span class="muted" id="practice-topic"></span>
+        </div>
+        <h1 class="card-title" data-i18n="practiceTitle">Practise this mistake</h1>
+        <p class="muted" id="practice-sub" data-i18n="practiceSub">Three quick questions targeting the same trap — alternating near and twist problems.</p>
+        <div class="practice-q" id="practice-question"></div>
+        <div class="practice-feedback" id="practice-feedback" role="status" hidden></div>
+        <div class="choices" id="practice-choices" hidden></div>
+        <form id="practice-form" class="answer" autocomplete="off">
+          <label for="practice-input" class="answer-label" data-i18n="yourAnswer">Your answer</label>
+          <div class="answer-row">
+            <input id="practice-input" class="math-input" spellcheck="false" autocomplete="off">
+            <button class="btn primary" id="practice-submit" type="submit" data-i18n="send">Send</button>
+          </div>
+          <div class="preview-tex" id="practice-preview" aria-hidden="true"></div>
+        </form>
+        <div class="practice-done" id="practice-done" hidden>
+          <h2 id="practice-score-title"></h2>
+          <p id="practice-score-note"></p>
+        </div>
+        <div class="row">
+          <button type="button" class="btn ghost" id="practice-again-btn" hidden data-i18n="practiceAgain">Try 3 more</button>
+          <button type="button" class="btn ghost" id="practice-back-btn" data-i18n="backToSession">Back to session</button>
         </div>
       </div>
     </section>

@@ -76,6 +76,13 @@
       categories: { careless: "Careless slip", conceptual: "Conceptual gap" },
       statLabels: { max_level: "Max hint level", probes_right: "Probes right", probes_wrong: "Probes wrong", wrong_rewrites: "Wrong rewrites", same_error_repeats: "Same error repeated", confusion_signals: "Confusion signals", level_at_fix: "Level at fix", check_attempts: "Check attempts" },
       aiCrossedNote: "The AI thinks this line is crossed out — untick if it isn't",
+      practiceBtn: "Practise this mistake (3 questions)",
+      practiceTitle: "Practise this mistake",
+      practiceSub: "Three quick questions targeting the same trap — alternating similar and twist problems.",
+      practiceStep: "Question {i} of {n}",
+      practiceAgain: "Try 3 more",
+      backToSession: "Back to session",
+      practiceScoreTitle: "Practice complete · {score}",
     },
     hi: {
       tagline: "क्यों को समझें।",
@@ -149,6 +156,13 @@
       categories: { careless: "लापरवाही की चूक", conceptual: "अवधारणा की कमी" },
       statLabels: { max_level: "अधिकतम संकेत स्तर", probes_right: "सही छोटे प्रश्न", probes_wrong: "गलत छोटे प्रश्न", wrong_rewrites: "गलत प्रयास", same_error_repeats: "वही गलती दोहराई", confusion_signals: "उलझन संकेत", level_at_fix: "सुधार पर स्तर", check_attempts: "जाँच प्रयास" },
       aiCrossedNote: "AI को लगता है यह पंक्ति कटी हुई है — अगर नहीं है तो हटाएँ",
+      practiceBtn: "इस गलती का अभ्यास करें (3 प्रश्न)",
+      practiceTitle: "इस गलती का अभ्यास",
+      practiceSub: "इसी चूक पर आधारित तीन छोटे प्रश्न — मिलते-जुलते और थोड़ा अलग रूप बारी-बारी से।",
+      practiceStep: "प्रश्न {i} / {n}",
+      practiceAgain: "3 और प्रश्न करें",
+      backToSession: "सत्र पर लौटें",
+      practiceScoreTitle: "अभ्यास पूरा · {score}",
     },
   };
 
@@ -157,6 +171,7 @@
     lang: localStorage.getItem("margin-lang") || "en",
     files: [], fileUrls: [], source: "typed", session: null, renderedTurns: 0,
     script: [], scriptIndex: 0, demoId: "", teacherOpen: false, vision: null, busy: false,
+    practice: null, practiceReturnView: "tutor",
   };
   const t = (k, vars) => {
     let s = (T[state.lang] && T[state.lang][k]) || T.en[k] || k;
@@ -185,11 +200,14 @@
       if (del) { del.title = t("remove"); del.setAttribute("aria-label", t("remove")); }
     });
     if (state.session) { renderNotebook(); renderComposer(); renderTeacher(); $("#teacher-toggle").textContent = state.teacherOpen ? t("hideTeacher") : t("teacherView"); }
+    if (state.practice && !$("#view-practice").hidden) {
+      api(`/api/practice/${state.practice.id}?lang=${state.lang}`).then((p) => { state.practice = p; renderPractice(); }).catch(() => {});
+    }
   }
 
   // ---------------------------------------------------------------- utils --
   function show(view) {
-    ["home", "review", "tutor"].forEach((v) => { $("#view-" + v).hidden = v !== view; });
+    ["home", "review", "tutor", "practice"].forEach((v) => { $("#view-" + v).hidden = v !== view; });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   async function api(path, opts) {
@@ -645,6 +663,11 @@
       }
     });
     $("#composer").hidden = s.phase === "DONE";
+    const postActions = $("#post-actions");
+    const practiceBtn = $("#practice-btn");
+    const canPractice = s.phase === "DONE" && !!(s.teacher && s.teacher.first_error);
+    if (practiceBtn) practiceBtn.hidden = !canPractice;
+    if (postActions) postActions.hidden = !canPractice;
     // demo script
     const scr = $("#script");
     const next = state.script[state.scriptIndex];
@@ -761,6 +784,118 @@
       if (typeof next.option === "number") ev.option = next.option;
       send(ev);
     });
+    $("#practice-btn").addEventListener("click", () => {
+      if (state.session) startPractice({ session_id: state.session.id }, "tutor");
+    });
+    $("#practice-again-btn").addEventListener("click", () => {
+      if (state.practice) startPractice({ error_type: state.practice.error_type }, state.practiceReturnView);
+    });
+    $("#practice-back-btn").addEventListener("click", () => {
+      show(state.practiceReturnView || "home");
+    });
+    $("#practice-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = $("#practice-input"), text = inp.value.trim();
+      if (!text) return;
+      inp.value = ""; $("#practice-preview").innerHTML = "";
+      answerPractice({ text });
+    });
+    livePreview($("#practice-input"), $("#practice-preview"));
+  }
+
+  // ------------------------------------------------------------- practice --
+  async function startPractice(opts, returnView) {
+    if (state.busy) return;
+    state.busy = true;
+    state.practiceReturnView = returnView || "tutor";
+    try {
+      const p = await api("/api/practice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ lang: state.lang }, opts)),
+      });
+      state.practice = p;
+      renderPractice();
+      show("practice");
+      setTimeout(() => { if (!$("#practice-form").hidden) $("#practice-input").focus(); }, 60);
+    } catch (ex) {
+      const fb = $("#practice-feedback");
+      if (fb) { fb.className = "practice-feedback is-wrong"; fb.textContent = ex.message; fb.hidden = false; }
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  async function answerPractice(payload) {
+    if (!state.practice || state.busy) return;
+    state.busy = true;
+    document.querySelectorAll("#view-practice button, #view-practice input").forEach((el) => { el.disabled = true; });
+    try {
+      const p = await api(`/api/practice/${state.practice.id}/answer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ lang: state.lang }, payload)),
+      });
+      state.practice = p;
+      renderPractice();
+    } catch (ex) {
+      const fb = $("#practice-feedback");
+      fb.className = "practice-feedback is-wrong"; fb.textContent = ex.message; fb.hidden = false;
+    } finally {
+      state.busy = false;
+      document.querySelectorAll("#view-practice button, #view-practice input").forEach((el) => { el.disabled = false; });
+      if (!$("#practice-form").hidden) $("#practice-input").focus();
+    }
+  }
+
+  function renderPractice() {
+    const p = state.practice; if (!p) return;
+    $("#practice-topic").textContent = p.error_label || "";
+    $("#practice-progress").textContent = t("practiceStep", { i: p.index, n: p.total });
+    const fb = $("#practice-feedback");
+    if (p.last_feedback && p.last_feedback.text) {
+      fb.className = "practice-feedback is-" + esc(p.last_feedback.verdict || "wrong");
+      fb.innerHTML = md(p.last_feedback.text);
+      typeset(fb);
+      fb.hidden = false;
+    } else {
+      fb.hidden = true;
+    }
+    const qBox = $("#practice-question");
+    const choices = $("#practice-choices");
+    const form = $("#practice-form");
+    const done = $("#practice-done");
+    const again = $("#practice-again-btn");
+    choices.innerHTML = ""; choices.hidden = true;
+
+    if (p.finished) {
+      qBox.hidden = true;
+      form.hidden = true;
+      done.hidden = false;
+      again.hidden = false;
+      const parts = String(p.summary_text || "").split(" — ");
+      $("#practice-score-title").textContent = t("practiceScoreTitle", { score: parts[0] || `${p.score}/${p.total}` });
+      $("#practice-score-note").textContent = parts[1] || "";
+    } else if (p.question) {
+      qBox.hidden = false;
+      done.hidden = true;
+      again.hidden = true;
+      qBox.innerHTML = md(p.question.prompt);
+      typeset(qBox);
+      if (p.question.kind === "choice" && p.question.options) {
+        form.hidden = true;
+        choices.hidden = false;
+        p.question.options.forEach((o, i) => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "choice";
+          b.innerHTML = `<span class="choice-key" aria-hidden="true">${String.fromCharCode(65 + i)}</span><span class="choice-body">${md(o)}</span>`;
+          typeset(b);
+          b.addEventListener("click", () => answerPractice({ option: i }));
+          choices.appendChild(b);
+        });
+      } else {
+        form.hidden = false;
+      }
+    }
   }
 
   async function init() {

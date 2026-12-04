@@ -181,6 +181,19 @@ main {
   background: var(--paper);
 }
 
+.post-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--rule); background: var(--paper); }
+.practice-card { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.practice-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--ink); color: #fff; }
+.practice-q { font-size: 1.15rem; font-weight: 600; padding: 14px 16px; border-radius: 12px; background: var(--paper); border: 1px solid var(--rule); }
+.practice-feedback { padding: 11px 14px; border-radius: 10px; font-size: .95rem; border: 1px solid var(--rule); }
+.practice-feedback.is-correct { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+.practice-feedback.is-trap { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.practice-feedback.is-wrong, .practice-feedback.is-retry { background: var(--paper-2); color: var(--ink-2); }
+.practice-done { padding: 18px; border-radius: 12px; background: var(--green-soft); border: 1px solid var(--green-border); }
+.practice-done h2 { font-family: var(--serif); margin: 0 0 6px; color: var(--green); font-size: 1.25rem; }
+.practice-done p { margin: 0; color: var(--ink-2); }
+
 /* buttons & pills ---------------------------------------------------------- */
 .btn {
   font: 600 .95rem var(--sans);

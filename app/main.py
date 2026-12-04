@@ -31,7 +31,8 @@ from starlette.concurrency import run_in_threadpool
 from .config import get_settings
 from .demo.scenarios import SCENARIOS, get_scenario
 from .math_engine.parsing import ParseError, parse_line
-from .tutor.session import create_session, get_session
+from .tutor.practice import create_practice_session, get_practice_session
+from .tutor.session import ERROR_LABELS, create_session, get_session
 from .vision.images import UploadError, prepare_image
 from .vision.transcriber import VisionError, VisionNotConfigured, transcribe
 
@@ -103,6 +104,18 @@ class SessionIn(BaseModel):
 
 class EventIn(BaseModel):
     type: Literal["probe_answer", "line", "check_answer", "hint", "simpler", "confused", "explain", "retry"]
+    text: str = Field(default="", max_length=200)
+    option: int | None = Field(default=None, ge=0, le=10)
+    lang: Literal["en", "hi"] | None = None
+
+
+class PracticeIn(BaseModel):
+    session_id: str = Field(default="", max_length=64)
+    error_type: str = Field(default="", max_length=64)
+    lang: Literal["en", "hi"] = "en"
+
+
+class PracticeAnswerIn(BaseModel):
     text: str = Field(default="", max_length=200)
     option: int | None = Field(default=None, ge=0, le=10)
     lang: Literal["en", "hi"] | None = None
@@ -214,6 +227,48 @@ def session_state(session_id: str) -> dict[str, Any]:
     if session is None:
         raise HTTPException(404, "This session has expired. Please start again.")
     return session.public()
+
+
+@app.post("/api/practice")
+def start_practice(request: Request, body: PracticeIn) -> dict[str, Any]:
+    _rate_limit(request, "sessions")
+    exclude: set[str] | None = None
+    sid = body.session_id.strip()
+    if sid:
+        session = get_session(sid)
+        if session is None:
+            raise HTTPException(404, "This session has expired. Please start again.")
+        if session.phase != "DONE":
+            raise HTTPException(409, "Finish this lesson before starting trap practice.")
+        etype = session.diagnosis.first_error.type if session.diagnosis.first_error else "transposition_sign"
+        if session.check and session.check.problem:
+            exclude = {session.check.problem}
+        seed = session._seed() + (int(time.time() * 1000) % 10000)
+    else:
+        etype = body.error_type.strip()
+        if etype not in ERROR_LABELS:
+            raise HTTPException(400, "Unknown mistake type for practice.")
+        seed = int(time.time() * 1000) & 0xFFFF
+    ps = create_practice_session(etype, body.lang, seed, session_id=sid, exclude=exclude)
+    return ps.public(body.lang)
+
+
+@app.get("/api/practice/{practice_id}")
+def get_practice(practice_id: str, lang: Literal["en", "hi"] | None = None) -> dict[str, Any]:
+    ps = get_practice_session(practice_id)
+    if ps is None:
+        raise HTTPException(404, "Practice session has expired. Please start again.")
+    return ps.public(lang)
+
+
+@app.post("/api/practice/{practice_id}/answer")
+def answer_practice(request: Request, practice_id: str, body: PracticeAnswerIn) -> dict[str, Any]:
+    _rate_limit(request, "events")
+    ps = get_practice_session(practice_id)
+    if ps is None:
+        raise HTTPException(404, "Practice session has expired. Please start again.")
+    with ps.lock:
+        return ps.submit(body.text, body.option, body.lang)
 
 
 @app.get("/")
