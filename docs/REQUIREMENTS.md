@@ -1,7 +1,7 @@
 # Assignment compliance matrix
 
 Source of truth: *Seekho AI Intern: Stage 1 Assignment* (released Thursday 3 Dec 2026, 2:00 PM IST; deadline **Friday 4 Dec 2026, 12:00 PM IST**; submitted through the placement office; Seekho reviews the last commit pushed before the deadline).
-Status: **PASS / VERIFIED** = executed and observed across `520` automated tests, Playwright E2E, Axe (`0` violations) & Lighthouse (`100/100`) · **LIVE (synthetic, web-photo & owner-camera)** = real Google Gemini API requests + unmocked live Chrome E2E succeeded on all 4 synthetic fixtures, 8 genuine web-sourced handwriting sources (`A01`–`A08` private QA corpus), and the owner's own phone-camera photo (`Solve 3(x+2)=15`; see [`LIVE_VALIDATION.md`](LIVE_VALIDATION.md)) · **NOT AUTHORIZED / BLOCKED** = separate paid Anthropic API access excluded · **OWNER** = requires owner action or interview readiness.
+Status: **PASS / VERIFIED** = executed and observed across `521` automated tests, Playwright E2E, Axe (`0` violations) & Lighthouse (`100/100`) · **LIVE (synthetic, web-photo & owner-camera)** = real Google Gemini API requests + unmocked live Chrome E2E succeeded on all 4 synthetic fixtures, 8 genuine web-sourced handwriting sources (`A01`–`A08` private QA corpus), and the owner's own phone-camera photo (`Solve 3(x+2)=15`; see [`LIVE_VALIDATION.md`](LIVE_VALIDATION.md)) · **NOT AUTHORIZED / BLOCKED** = separate paid Anthropic API access excluded · **OWNER** = requires owner action or interview readiness.
 
 | # | Requirement | Source | Evidence | Status |
 |---|---|---|---|---|
@@ -20,7 +20,7 @@ Status: **PASS / VERIFIED** = executed and observed across `520` automated tests
 | 12 | Simple working web prototype | PDF | FastAPI + static frontend (`0` Axe violations, `100/100` Lighthouse Accessibility, `0` CSP errors) | **PASS / VERIFIED** |
 | 13 | Public GitHub repo with working code | PDF | Published at `https://github.com/priyamthakur275/axiom-math-tutor` (`main` branch, `v1.0.0` release) | **PASS / VERIFIED** |
 | 14 | No API keys committed | PDF | `.env` in `.gitignore`; metadata-only vision error logs; secret scan clean | **PASS / VERIFIED** |
-| 15 | README with setup and a short note on approach | PDF | `README.md` (`520` tests, live vision check instructions, scope & limitations) | **PASS / VERIFIED** |
+| 15 | README with setup and a short note on approach | PDF | `README.md` (`521` tests, live vision check instructions, scope & limitations) | **PASS / VERIFIED** |
 | 16 | Demo video ≤ 5 min linked in README | PDF | Narrated & captioned `axiom-demo.mp4` (`2:24`, `1280×800`, H.264/AAC/`mov_text`) hosted on `v1.0.0` release and linked in `README.md` | **PASS / VERIFIED** |
 | 17 | Individual work; open-source credited | PDF | `README.md` "Attribution" | **PASS / VERIFIED**; final ownership attestation is **OWNER** |
 | — | Be able to explain every decision (Stage 2) | PDF | `docs/ARCHITECTURE.md` (design decisions and trade-offs) | **OWNER**: explained in person |
@@ -31,7 +31,7 @@ Not official requirements (engineering decisions): Hindi UI & tutoring, Teacher 
 ## Live vs mocked evidence (do not conflate)
 | Evidence | Real Gemini API request? | Scope |
 |---|---|---|
-| `pytest` suite (`520` tests), including provider & retry contract tests | **No**: `httpx.MockTransport` | Request/response shapes, retry rules, strict booleans, notes sanitising, crossed-out notice, mixed-fraction & label parsing, concurrency |
+| `pytest` suite (`521` tests), including provider & retry contract tests | **No**: `httpx.MockTransport` | Request/response shapes, retry rules, strict booleans, notes sanitising, crossed-out notice, mixed-fraction & label parsing, concurrency |
 | Mocked-provider browser E2E (`14/14` / Flows 1–2) & 10-scenario QA failure matrix | **No**: provider reply simulated; app, browser and engine real | Full UI flow, error handling, Axe `0` violations, Lighthouse `100/100` |
 | `scripts/live_vision_check.py` all-4 synthetic CLI + `A06_crop_p2` post-fix real-photo CLI | **Yes** (real Gemini API) | Synthetic `4/4` (`503`→`0.40s` auto-retry); genuine `A06_p2` read as `x=1 1/15` (`notes: ""`, line 4 error diagnosed); fidelity to the photo **not confirmed** (the script could not prompt, and the earlier run read the same line as `x=1/16`) |
 | Private `WEB-PHOTO` live Gemini corpus (`A01`–`A08`, `12` requests) + unmocked Chrome E2E (`A06_p3`, `A03_c`) | **Yes**, zero mocking (`WEB-PHOTO`) | `12/12` HTTP `200`; `A06_p3` real mistake (`x = 2 6/11`) → `sign_slip` → L3 `"I'm confused"` → mixed-number repair `x = -2 6/11` → `DONE`, Teacher unlocked; `A03_c` crossed-out safeguard |

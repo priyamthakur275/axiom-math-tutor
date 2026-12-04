@@ -113,7 +113,7 @@ Without a key, the header shows *"Photo reading off"*. Uploading then explains t
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                         # 520 tests
+pytest                         # 521 tests
 ruff check app tests scripts
 mypy app
 ```
@@ -161,7 +161,7 @@ Full clip: [docs/media/live-handwriting.mp4](docs/media/live-handwriting.mp4). T
 
 ## Changelog
 
-- **Since v1.0.0:** live Gemini validation on real handwriting (including the owner's own phone photo), safer review screen (answer-revealing model notes removed, AI-crossed lines must be confirmed), automatic retry on temporary vision-API errors, and parsing fixes found on real photos (mixed numbers like `2 6/11`, labels like `Q1.`, `c)`, `Sol:`), and a new named mistake: dividing only some terms of a side. 520 tests.
+- **Since v1.0.0:** live Gemini validation on real handwriting (including the owner's own phone photo), safer review screen (answer-revealing model notes removed, AI-crossed lines must be confirmed), automatic retry on temporary vision-API errors, and parsing fixes found on real photos (mixed numbers like `2 6/11`, labels like `Q1.`, `c)`, `Sol:`), and a new named mistake: dividing only some terms of a side. 521 tests.
 - **v1.0.0:** first submission. Full history: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Known limitations

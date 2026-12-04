@@ -2,7 +2,8 @@
 
 Newest first. Live-testing details for each change are in [LIVE_VALIDATION.md](LIVE_VALIDATION.md).
 
-- **Latest on `main`:** new named misconception `partial_division` (dividing only some terms of a side, e.g. `2x + 4 = 10` → `x + 4 = 5`), with evidence, an EN/HI hint ladder and an understanding check with a trap answer; previously reported as an arithmetic slip. 520 tests.
+- **Latest on `main`:** when a sign slip and partial division both explain a step (`3x + 6 = 12` → `3x + 2 = 4`), both are recorded and confidence drops to medium. 521 tests.
+- **Before that:** new named misconception `partial_division` (dividing only some terms of a side, e.g. `2x + 4 = 10` → `x + 4 = 5`), with evidence, an EN/HI hint ladder and an understanding check with a trap answer; previously reported as an arithmetic slip. 520 tests.
 - **Before that:** `_LEADING_NOISE` also strips question/instruction prefixes (`Q1.`, `Q)`, `Q:`, `Solve:`, `Simplify:`, `Evaluate:`, `Factorise:`) without disturbing variables like `q`, and doc/requirement consistency polish. **490 tests**.
 - **Previously on `main` (`c0860f9`):** item-label stripping no longer removes bracketed variables, so `(x) + 3 = 7` keeps its `(x)` (labels are `a`–`w` only). 482 tests.
 - **Previously (after `ef8f6a5`):** Validated live Google Gemini (`gemini-3.5-flash-lite`) against 8 genuine web-sourced handwriting sources (`A01`–`A08` private QA corpus; **web photos kept out of public repo/ZIPs**). Fixed real-world mixed-fraction parsing (`2 6/11`, `-2 6/11`, `1 1/15` parsed as `2 + 6/11` rather than `2 * 6/11`), stripped unparenthesized exercise/solution prefixes (`c)`, `Sol.`, `Sol:-`), and refined the mixed-fraction / label transcription prompt — verified by post-fix live Chrome E2E on genuine handwritten algebra (`476 tests`).

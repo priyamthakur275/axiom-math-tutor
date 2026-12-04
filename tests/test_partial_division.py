@@ -40,3 +40,11 @@ def test_full_tutoring_session_runs_to_done():
     s = create_session("2x + 4 = 10", "solve", [{"text": "x + 4 = 5"}, {"text": "x = 1"}], "en", "typed")
     assert s.diagnosis.first_error.type == "partial_division"
     assert s.phase == "TUTORING"
+
+
+def test_ambiguous_sign_slip_lists_partial_division_and_lowers_confidence():
+    # 3x + 6 = 12 -> 3x + 2 = 4: either a sign slip (3x - 2 = 4 is valid) or 6 and 12 divided by 3 but not 3x
+    e = _diag("3x + 6 = 12", ["3x + 2 = 4"]).first_error
+    assert e.type == "sign_slip"
+    assert "partial_division" in e.alternatives
+    assert e.confidence == "medium"

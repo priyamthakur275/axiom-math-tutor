@@ -586,6 +586,12 @@ def classify_step(prev: ParsedLine, curr: ParsedLine, mode: str, var: sp.Symbol 
         f = _sign_flip(prev, curr, mode, var)
         if f:
             findings.append(f)
+            # 3x + 6 = 12 -> 3x + 2 = 4 also fits "divided only some terms":
+            # record it so the ambiguity lowers confidence instead of hiding.
+            if mode == "solve" and var is not None and prev.kind == "equation" and curr.kind == "equation":
+                alt = _partial_division(prev, curr, var)
+                if alt:
+                    findings.append(alt)
     if not findings and mode == "solve" and var is not None:
         f = _transposition_combined(prev, curr, var)
         if f:
